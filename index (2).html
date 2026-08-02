@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Caderno de Erros</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root {
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface2: #f9fafb;
+  --border: #eaecf0;
+  --border2: #d0d5dd;
+  --text: #101828;
+  --text2: #475467;
+  --text3: #98a2b3;
+  --indigo: #6366f1;
+  --indigo2: #4f46e5;
+  --indigo3: #3730a3;
+  --indigo-light: #eef2ff;
+  --indigo-mid: #c7d2fe;
+  --green: #17b26a;
+  --green-light: #dcfce7;
+  --green-dark: #166534;
+  --red: #f04438;
+  --red-light: #fef3f2;
+  --red-dark: #912018;
+  --amber: #f79009;
+  --amber-light: #fffaeb;
+  --amber-dark: #92400e;
+  --blue: #2e90fa;
+  --blue-light: #eff8ff;
+  --blue-dark: #1e40af;
+  --purple-light: #f5f3ff;
+  --purple-dark: #5b21b6;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --sidebar-w: 230px;
+  --shadow-xs: 0 1px 2px rgba(16,24,40,.05);
+  --shadow-sm: 0 1px 3px rgba(16,24,40,.1), 0 1px 2px rgba(16,24,40,.06);
+  --shadow-md: 0 4px 8px -2px rgba(16,24,40,.1), 0 2px 4px -2px rgba(16,24,40,.06);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+button { cursor: pointer; font-family: inherit; font-size: 14px; }
+input, textarea, select { font-family: inherit; font-size: 14px; }
+
+/* ── SIDEBAR ────────────────────────────────────────────────────────── */
+.sidebar {
+  position: fixed; left: 0; top: 0; width: var(--sidebar-w); height: 100vh;
+  background: var(--surface); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+.sidebar-logo {
+  padding: 20px 16px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(99,102,241,.35);
+}
+.logo-icon svg { width: 19px; height: 19px; fill: white; }
+.logo-text { font-size: 13.5px; font-weight: 700; color: var(--text); letter-spacing: -.2px; }
+.logo-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+.sidebar-nav { flex: 1; padding: 10px 10px; overflow-y: auto; }
+.nav-section { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; padding: 10px 8px 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+  border-radius: var(--radius-sm); font-size: 13px; font-weight: 500;
+  color: var(--text2); cursor: pointer; transition: all .15s;
+  margin-bottom: 1px; border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item:hover { background: var(--bg); color: var(--text); }
+.nav-item.active { background: var(--indigo-light); color: var(--indigo2); font-weight: 600; }
+.nav-item.active svg { color: var(--indigo); }
+.nav-item svg { width: 16px; height: 16px; flex-shrink: 0; transition: color .15s; }
+/* Garantir que SVGs inline não explodam */
+svg { display: inline-block; vertical-align: middle; }
+.q-action svg { width: 15px !important; height: 15px !important; display: block; }
+.modal-close svg { width: 18px !important; height: 18px !important; display: block; }
+.metric-icon svg { width: 20px !important; height: 20px !important; }
+.alert svg { width: 17px !important; height: 17px !important; flex-shrink: 0; margin-top: 1px; }
+.btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.card-header svg { width: 16px; height: 16px; flex-shrink: 0; }
+.rev-btn svg { width: 22px !important; height: 22px !important; }
+.hamburger svg { width: 22px !important; height: 22px !important; display: block; }
+.logo-icon svg { width: 19px !important; height: 19px !important; fill: white; }
+.empty-icon svg { width: 100% !important; height: 100% !important; }
+.sidebar-footer { padding: 14px 16px; border-top: 1px solid var(--border); }
+.sidebar-footer-text { font-size: 11px; color: var(--text3); text-align: center; line-height: 1.6; }
+
+/* ── MAIN ───────────────────────────────────────────────────────────── */
+.main { margin-left: var(--sidebar-w); min-height: 100vh; padding: 32px 36px; max-width: calc(100% - var(--sidebar-w)); }
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); transition: transform .3s cubic-bezier(.4,0,.2,1); }
+  .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-md); }
+  .main { margin-left: 0; padding: 72px 16px 24px; max-width: 100%; }
+  .mobile-header { display: flex !important; }
+  .grid-4 { grid-template-columns: repeat(2, 1fr) !important; }
+  .grid-2 { grid-template-columns: 1fr !important; }
+}
+.mobile-header {
+  display: none; position: fixed; top: 0; left: 0; right: 0; height: 60px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  align-items: center; padding: 0 16px; gap: 12px; z-index: 99;
+  box-shadow: var(--shadow-xs);
+}
+.hamburger { background: none; border: none; padding: 6px; border-radius: var(--radius-sm); color: var(--text2); }
+.hamburger:hover { background: var(--bg); }
+.hamburger svg { width: 22px; height: 22px; display: block; }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(16,24,40,.4); z-index: 99; backdrop-filter: blur(2px); }
+.overlay.show { display: block; }
+
+/* ── PAGES ──────────────────────────────────────────────────────────── */
+.page { display: none; animation: fadein .2s ease; }
+.page.active { display: block; }
+@keyframes fadein { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
+
+/* ── COMPONENTS ─────────────────────────────────────────────────────── */
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.page-title { font-size: 24px; font-weight: 800; color: var(--text); letter-spacing: -.4px; }
+.page-sub { font-size: 13px; color: var(--text2); margin-top: 3px; font-weight: 400; }
+
+/* Botões */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: var(--radius-sm); font-weight: 600; font-size: 13px; border: none; transition: all .15s; box-shadow: var(--shadow-xs); }
+.btn-primary { background: var(--indigo); color: white; }
+.btn-primary:hover { background: var(--indigo2); box-shadow: 0 4px 12px rgba(99,102,241,.4); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-outline { background: var(--surface); border: 1px solid var(--border2); color: var(--text); }
+.btn-outline:hover { background: var(--bg); border-color: var(--text3); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-danger { background: var(--red); color: white; }
+.btn-danger:hover { background: #d92d20; }
+
+/* Grids */
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 20px; }
+
+/* Metric cards */
+.metric {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-xs);
+  transition: all .2s;
+}
+.metric:hover { box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+.metric-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+.metric-icon svg { width: 20px; height: 20px; }
+.metric-val { font-size: 26px; font-weight: 800; color: var(--text); letter-spacing: -.5px; }
+.metric-lbl { font-size: 12px; color: var(--text2); margin-top: 3px; font-weight: 500; }
+
+/* Cards */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 18px; box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+.card-header {
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+  font-size: 13.5px; font-weight: 700; display: flex; align-items: center;
+  justify-content: space-between; gap: 8px; color: var(--text);
+  background: var(--surface2);
+}
+.card-header-left { display: flex; align-items: center; gap: 8px; }
+.card-body { padding: 16px 18px; }
+
+/* Badges */
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; gap: 4px; }
+.badge-green { background: var(--green-light); color: var(--green-dark); }
+.badge-red { background: var(--red-light); color: var(--red-dark); }
+.badge-amber { background: var(--amber-light); color: var(--amber-dark); }
+.badge-blue { background: var(--blue-light); color: var(--blue-dark); }
+.badge-purple { background: var(--purple-light); color: var(--purple-dark); }
+
+/* ── FORM ───────────────────────────────────────────────────────────── */
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 12.5px; font-weight: 600; color: var(--text2); margin-bottom: 6px; display: block; }
+.form-label.required::after { content: ' *'; color: var(--red); }
+.form-input {
+  width: 100%; padding: 9px 13px; border: 1.5px solid var(--border2);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--text);
+  outline: none; transition: all .15s; box-shadow: var(--shadow-xs);
+}
+.form-input:hover { border-color: var(--text3); }
+.form-input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(99,102,241,.12); }
+.form-textarea { resize: vertical; min-height: 88px; }
+.form-section { margin-bottom: 28px; background: var(--surface2); border-radius: var(--radius); border: 1px solid var(--border); padding: 18px; }
+.form-section-title { font-size: 10.5px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+.form-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.radio-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.radio-btn { padding: 10px 8px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; font-weight: 600; text-align: center; transition: all .15s; background: var(--surface); color: var(--text2); box-shadow: var(--shadow-xs); }
+.radio-btn:hover { border-color: var(--indigo-mid); background: var(--indigo-light); color: var(--indigo2); }
+.radio-btn.sel-indigo { border-color: var(--indigo); background: var(--indigo-light); color: var(--indigo2); box-shadow: 0 0 0 3px rgba(99,102,241,.12); }
+.radio-btn.sel-green { border-color: var(--green); background: var(--green-light); color: var(--green-dark); box-shadow: 0 0 0 3px rgba(23,178,106,.12); }
+.radio-btn.sel-red { border-color: var(--red); background: var(--red-light); color: var(--red-dark); box-shadow: 0 0 0 3px rgba(240,68,56,.12); }
+.radio-btn.sel-amber { border-color: var(--amber); background: var(--amber-light); color: var(--amber-dark); box-shadow: 0 0 0 3px rgba(247,144,9,.12); }
+.radio-btn.sel-blue { border-color: var(--blue); background: var(--blue-light); color: var(--blue-dark); box-shadow: 0 0 0 3px rgba(46,144,250,.12); }
+.alt-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+.alt-letra { font-weight: 700; width: 22px; text-align: center; color: var(--text3); flex-shrink: 0; font-size: 13px; }
+
+/* ── QUESTÃO CARD ───────────────────────────────────────────────────── */
+.q-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; margin-bottom: 12px;
+  transition: all .2s; box-shadow: var(--shadow-xs);
+}
+.q-card:hover { border-color: var(--indigo-mid); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+.q-bar { height: 4px; }
+.q-body { padding: 14px 16px; }
+.q-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 7px; }
+.q-disc { font-size: 10.5px; font-weight: 700; color: white; padding: 3px 9px; border-radius: 99px; }
+.q-assunto { font-size: 11px; color: var(--text2); font-weight: 500; }
+.q-text { font-size: 13px; color: var(--text); line-height: 1.6; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.q-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 8px; }
+.q-date { font-size: 11px; color: var(--text3); }
+.q-actions { display: flex; gap: 2px; }
+.q-action { padding: 5px; border-radius: 6px; border: none; background: none; color: var(--text3); transition: all .15s; }
+.q-action:hover { background: var(--bg); color: var(--text); }
+.q-action.fav { color: var(--amber); }
+.q-action svg { width: 15px; height: 15px; display: block; }
+
+/* ── MODAL ──────────────────────────────────────────────────────────── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(16,24,40,.5); z-index: 200; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); }
+.modal-overlay.show { display: flex; animation: fadein .2s ease; }
+.modal { background: var(--surface); border-radius: 16px; width: 100%; max-width: 660px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(16,24,40,.2); }
+.modal-header { padding: 20px 22px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface2); }
+.modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.modal-close { background: none; border: none; padding: 5px; border-radius: var(--radius-sm); color: var(--text2); transition: all .15s; }
+.modal-close:hover { background: var(--bg); color: var(--text); }
+.modal-close svg { width: 18px; height: 18px; display: block; }
+.modal-body { padding: 22px; }
+
+/* ── REVISÃO ────────────────────────────────────────────────────────── */
+.progress-bar-wrap { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 24px; }
+.progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--indigo), #8b5cf6); border-radius: 99px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+.rev-btns { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 18px; }
+.rev-btn { padding: 14px 8px; border-radius: 10px; border: 1.5px solid; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; transition: all .2s; letter-spacing: .01em; }
+.rev-btn svg { width: 22px; height: 22px; }
+.rev-btn-green { border-color: #86efac; color: var(--green-dark); }
+.rev-btn-green:hover { background: var(--green-light); border-color: var(--green); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(23,178,106,.2); }
+.rev-btn-amber { border-color: #fcd34d; color: var(--amber-dark); }
+.rev-btn-amber:hover { background: var(--amber-light); border-color: var(--amber); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(247,144,9,.2); }
+.rev-btn-red { border-color: #fca5a5; color: var(--red-dark); }
+.rev-btn-red:hover { background: var(--red-light); border-color: var(--red); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(240,68,56,.2); }
+.alt-item { display: flex; gap: 10px; padding: 9px 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); font-size: 13px; margin-bottom: 6px; cursor: pointer; transition: all .15s; background: var(--surface); }
+.alt-item:hover { border-color: var(--indigo-mid); background: var(--indigo-light); }
+.alt-item.correta { background: var(--green-light); border-color: #86efac; }
+.alt-item.errada { background: var(--red-light); border-color: #fca5a5; }
+
+/* ── BARRAS ─────────────────────────────────────────────────────────── */
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.bar-label { font-size: 12px; color: var(--text2); width: 200px; min-width: 200px; text-align: left; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.bar-track { flex: 1; height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+.bar-pct { font-size: 12px; font-weight: 700; width: 36px; text-align: right; flex-shrink: 0; }
+
+/* ── ALERTS ─────────────────────────────────────────────────────────── */
+.alert { padding: 13px 16px; border-radius: var(--radius); display: flex; align-items: flex-start; gap: 11px; margin-bottom: 16px; border: 1px solid; }
+.alert-warn { background: var(--amber-light); border-color: #fde68a; }
+.alert-danger { background: var(--red-light); border-color: #fecaca; }
+.alert svg { width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; }
+.alert-warn svg { color: var(--amber); }
+.alert-danger svg { color: var(--red); }
+.alert-text { font-size: 13px; line-height: 1.6; }
+.alert-warn .alert-text { color: var(--amber-dark); }
+.alert-danger .alert-text { color: var(--red-dark); }
+
+/* ── TOAST ──────────────────────────────────────────────────────────── */
+.toast { position: fixed; top: 24px; right: 24px; background: var(--text); color: white; padding: 12px 18px; border-radius: var(--radius); font-size: 13px; font-weight: 500; z-index: 999; transform: translateX(120%); transition: transform .3s cubic-bezier(.4,0,.2,1); max-width: 320px; box-shadow: var(--shadow-md); }
+.toast.show { transform: translateX(0); }
+.toast.success { background: #0a8751; }
+.toast.error { background: #d92d20; }
+
+/* ── RAIO X ─────────────────────────────────────────────────────────── */
+.nivel-card { border-radius: var(--radius); padding: 18px; display: flex; align-items: center; gap: 16px; margin-bottom: 16px; border: 1px solid; }
+.nivel-emoji { font-size: 34px; }
+.nivel-label { font-size: 11px; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+.nivel-val { font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
+.nivel-desc { font-size: 12.5px; color: var(--text2); margin-top: 2px; }
+.sugestao { border-radius: var(--radius); padding: 13px 15px; display: flex; gap: 11px; margin-bottom: 8px; border: 1px solid; }
+.sugestao-emoji { font-size: 18px; flex-shrink: 0; }
+.sugestao-text { font-size: 13px; line-height: 1.6; }
+
+/* ── EMPTY STATE ────────────────────────────────────────────────────── */
+.empty { text-align: center; padding: 64px 24px; }
+.empty svg { width: 48px !important; height: 48px !important; color: var(--text3); margin: 0 auto 16px; display: block; }
+.empty-icon { width: 56px; height: 56px; margin: 0 auto 16px; color: var(--text3); }
+.empty-icon svg { width: 100% !important; height: 100% !important; }
+.empty-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+.empty-sub { font-size: 13.5px; color: var(--text2); margin-bottom: 22px; line-height: 1.6; }
+
+/* ── CONFIRM ────────────────────────────────────────────────────────── */
+.confirm-overlay { display: none; position: fixed; inset: 0; background: rgba(16,24,40,.5); z-index: 300; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); }
+.confirm-overlay.show { display: flex; animation: fadein .15s ease; }
+.confirm-box { background: var(--surface); border-radius: 16px; padding: 26px; max-width: 400px; width: 100%; box-shadow: 0 20px 60px rgba(16,24,40,.2); }
+.confirm-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.confirm-text { font-size: 13.5px; color: var(--text2); margin-bottom: 22px; line-height: 1.6; }
+.confirm-btns { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ── FILTERS ────────────────────────────────────────────────────────── */
+.filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-select { padding: 8px 11px; border: 1.5px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; font-size: 13px; transition: border .15s; box-shadow: var(--shadow-xs); }
+.filter-select:focus { border-color: var(--indigo); }
+.search-wrap { position: relative; flex: 1; min-width: 200px; }
+.search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text3); }
+.search-input { width: 100%; padding: 8px 11px 8px 34px; border: 1.5px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; transition: all .15s; box-shadow: var(--shadow-xs); }
+.search-input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+
+/* ── EDITOR RICO ────────────────────────────────────────────────────── */
+.editor-wrap { border: 1.5px solid var(--border2); border-radius: var(--radius-sm); overflow: hidden; transition: all .15s; box-shadow: var(--shadow-xs); }
+.editor-wrap:focus-within { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+.editor-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 8px; background: var(--surface2); border-bottom: 1px solid var(--border); }
+.editor-toolbar button { padding: 4px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 12px; cursor: pointer; color: var(--text2); transition: all .12s; min-width: 28px; line-height: 1.4; }
+.editor-toolbar button:hover { background: var(--indigo-light); border-color: var(--indigo-mid); color: var(--indigo2); }
+.editor-toolbar .sep { width: 1px; background: var(--border); margin: 3px 3px; align-self: stretch; }
+.editor-body { min-height: 100px; padding: 11px 13px; font-size: 13.5px; line-height: 1.75; outline: none; color: var(--text); }
+.editor-body:empty::before { content: attr(data-placeholder); color: var(--text3); pointer-events: none; }
+.editor-body h3 { font-size: 15px; font-weight: 700; margin: 10px 0 4px; }
+.editor-body h4 { font-size: 14px; font-weight: 600; margin: 8px 0 4px; color: var(--indigo); }
+.editor-body ul, .editor-body ol { padding-left: 20px; margin: 5px 0; }
+.editor-body li { margin: 3px 0; }
+.editor-body img { border-radius: 6px; margin: 7px 0; display: block; max-width: 100%; cursor: pointer; }
+
+/* ── IMAGEM WRAPPER ─────────────────────────────────────────────────── */
+.img-wrapper { display: inline-block; position: relative; margin: 7px 0; line-height: 0; user-select: none; }
+.img-wrapper img { display: block; border-radius: 6px; max-width: 100%; }
+.img-wrapper.selecionada img { outline: 2.5px solid var(--indigo); outline-offset: 2px; }
+.img-wrapper.selecionada { z-index: 10; }
+.img-handle { position: absolute; width: 10px; height: 10px; background: white; border: 2px solid var(--indigo); border-radius: 2px; z-index: 20; display: none; }
+.img-wrapper.selecionada .img-handle { display: block; }
+.img-handle.nw { top:-5px;left:-5px;cursor:nw-resize }
+.img-handle.ne { top:-5px;right:-5px;cursor:ne-resize }
+.img-handle.sw { bottom:-5px;left:-5px;cursor:sw-resize }
+.img-handle.se { bottom:-5px;right:-5px;cursor:se-resize }
+.img-handle.n  { top:-5px;left:50%;transform:translateX(-50%);cursor:n-resize }
+.img-handle.s  { bottom:-5px;left:50%;transform:translateX(-50%);cursor:s-resize }
+.img-handle.e  { right:-5px;top:50%;transform:translateY(-50%);cursor:e-resize }
+.img-handle.w  { left:-5px;top:50%;transform:translateY(-50%);cursor:w-resize }
+.img-delete-btn { position:absolute;top:-12px;right:-12px;width:24px;height:24px;background:#f04438;color:white;border:2px solid white;border-radius:50%;display:none;align-items:center;justify-content:center;cursor:pointer;font-size:13px;font-weight:700;z-index:25;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.25); }
+.img-wrapper.selecionada .img-delete-btn { display: flex; }
+.img-delete-btn:hover { background:#d92d20; transform:scale(1.1); }
+
+/* ── EXPORT CARDS ───────────────────────────────────────────────────── */
+.export-card { display:flex;flex-direction:column;align-items:flex-start;padding:18px;border:1.5px solid var(--border);border-radius:var(--radius);background:none;cursor:pointer;transition:all .2s;text-align:left;width:100%;box-shadow:var(--shadow-xs); }
+.export-card:hover { transform:translateY(-3px);box-shadow:var(--shadow-md); }
+
+/* ── PRINT ──────────────────────────────────────────────────────────── */
+@media print {
+  .sidebar,.mobile-header,.page-header button,.q-actions,.alert,.img-controls,
+  #card-import-print,.modal-overlay,.confirm-overlay,.toast { display:none !important; }
+  .main { margin-left:0 !important; padding:10mm !important; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- Mobile header -->
+<div class="mobile-header">
+  <button class="hamburger" onclick="toggleSidebar()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+  <span style="font-weight:700;font-size:15px">Caderno de Erros</span>
+</div>
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><svg width="19" height="19" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg></div>
+    <div><div class="logo-text">Caderno de Erros</div><div class="logo-sub">Concursos Públicos</div></div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Geral</div>
+    <button class="nav-item active" onclick="showPage('dashboard',this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard
+    </button>
+    <div class="nav-section">Questões</div>
+    <button class="nav-item" onclick="showPage('nova',this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Nova questão
+    </button>
+    <button class="nav-item" onclick="showPage('caderno',this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Caderno de erros
+    </button>
+    <button class="nav-item" onclick="showPage('revisar',this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.29"/></svg>Revisar hoje
+    </button>
+    <button class="nav-item" onclick="showPage('favoritas',this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Favoritas
+    </button>
+    <div class="nav-section">Análise</div>
+    <button class="nav-item" onclick="showPage('stats',this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Estatísticas
+    </button>
+    <button class="nav-item" onclick="showPage('raiox',this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Meu Raio-X
+    </button>
+    <div class="nav-section">Dados</div>
+    <button class="nav-item" onclick="showPage('backup',this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Backup e exportação
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-text">Pressione <kbd style="padding:1px 5px;border:1px solid var(--border);border-radius:4px;background:var(--bg);font-size:10px">?</kbd> para atalhos</div>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <div><div class="page-title">Dashboard</div><div class="page-sub" id="dash-frase"></div></div>
+    <button class="btn btn-primary" onclick="showPage('nova',document.querySelector('[onclick*=nova]'))">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nova questão
+    </button>
+  </div>
+  <div class="grid-4" id="dash-metrics"></div>
+  <div id="dash-alert"></div>
+  <div class="card">
+    <div class="card-header"><div class="card-header-left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Desempenho por disciplina</div></div>
+    <div class="card-body" id="dash-chart"></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Últimas questões</div>
+      <button class="btn btn-outline btn-sm" onclick="showPage('caderno',document.querySelector('[onclick*=caderno]'))">Ver todas</button>
+    </div>
+    <div class="card-body" id="dash-recentes"></div>
+  </div>
+</div>
+
+<!-- NOVA QUESTÃO -->
+<div class="page" id="page-nova">
+  <div class="page-header">
+    <div><div class="page-title" id="form-title">Nova questão</div><div class="page-sub">Registre uma questão do seu estudo</div></div>
+  </div>
+
+  <!-- IMPORTAR VIA CLAUDE NO CHAT -->
+  <div class="card" style="margin-bottom:16px;border:2px dashed var(--indigo);background:var(--indigo-light)" id="card-import-print">
+    <div class="card-body" style="padding:16px">
+
+      <!-- Etapa 1: Instrução -->
+      <div id="etapa-1">
+        <div style="display:flex;align-items:flex-start;gap:12px">
+          <div style="font-size:28px;flex-shrink:0">🤖</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:700;color:var(--indigo2);margin-bottom:4px">Preencher com ajuda do Claude</div>
+            <div style="font-size:12px;color:var(--text2);line-height:1.6">
+              Tire um <strong>print da questão</strong>, abra o chat do Claude, cole a imagem e peça para extrair os dados. Depois cole a resposta aqui.
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-primary btn-sm" onclick="mostrarInstrucao()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Como usar
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="copiarPrompt()" style="background:white">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Copiar instrução para o Claude
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="mostrarColar()" style="background:white">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                Já tenho a resposta — colar aqui
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instrução expandida -->
+      <div id="instrucao-wrap" style="display:none;margin-top:14px;padding:12px;background:white;border-radius:8px;border:1px solid var(--border)">
+        <div style="font-size:12px;font-weight:700;color:var(--indigo2);margin-bottom:8px">📋 Passo a passo:</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.9">
+          <div><span style="background:var(--indigo);color:white;border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;margin-right:6px">1</span>Tire um <strong>print ou foto</strong> da questão</div>
+          <div><span style="background:var(--indigo);color:white;border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;margin-right:6px">2</span>Abra o <strong>Claude.ai</strong> em outra aba</div>
+          <div><span style="background:var(--indigo);color:white;border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;margin-right:6px">3</span>Cole a imagem e envie a instrução abaixo (clique em "Copiar instrução")</div>
+          <div><span style="background:var(--indigo);color:white;border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;margin-right:6px">4</span>Copie a resposta JSON que o Claude devolver</div>
+          <div><span style="background:var(--indigo);color:white;border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;margin-right:6px">5</span>Volte aqui, clique em <strong>"Já tenho a resposta"</strong> e cole</div>
+        </div>
+        <button type="button" onclick="copiarPrompt()" class="btn btn-primary btn-sm" style="margin-top:10px;width:100%">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar instrução para o Claude
+        </button>
+      </div>
+
+      <!-- Área de colar resposta -->
+      <div id="colar-wrap" style="display:none;margin-top:14px">
+        <div style="font-size:12px;font-weight:700;color:var(--indigo2);margin-bottom:6px">Cole aqui a resposta JSON do Claude:</div>
+        <textarea id="input-json-claude" class="form-input form-textarea" rows="6" placeholder='{"enunciado":"...","alternativa_a":"...","resultado":"errei",...}'></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="button" class="btn btn-primary" style="flex:1" onclick="processarJsonClaude()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Preencher formulário
+          </button>
+          <button type="button" class="btn btn-outline" onclick="fecharColar()">Cancelar</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+  <div class="card">
+    <div class="card-body">
+      <form id="questao-form" onsubmit="salvarQuestao(event)">
+        <div class="form-section">
+          <div class="form-section-title">Dados da Prova</div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Plataforma</label><input class="form-input" id="f-plataforma" list="list-plataformas" placeholder="Ex: QConcursos, Gran Cursos..."><datalist id="list-plataformas"><option>QConcursos</option><option>TEC Concursos</option><option>Gran Cursos</option><option>Estratégia Concursos</option><option>CEBRASPE Oficial</option></datalist></div>
+            <div class="form-group"><label class="form-label">Banca</label><input class="form-input" id="f-banca" list="list-bancas" placeholder="Ex: CEBRASPE, FCC, VUNESP..."><datalist id="list-bancas"><option>CEBRASPE/CESPE</option><option>FCC</option><option>FGV</option><option>VUNESP</option><option>IADES</option><option>QUADRIX</option></datalist></div>
+            <div class="form-group"><label class="form-label">Concurso</label><input class="form-input" id="f-concurso" placeholder="Ex: Polícia Federal 2024"></div>
+            <div class="form-group"><label class="form-label">Ano</label><input class="form-input" id="f-ano" type="number" placeholder="2024" min="1990" max="2099"></div>
+            <div class="form-group"><label class="form-label">Cargo</label><input class="form-input" id="f-cargo" placeholder="Ex: Agente Administrativo"></div>
+            <div class="form-group"><label class="form-label">Nº da questão</label><input class="form-input" id="f-numero" placeholder="Ex: 42"></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">Classificação</div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label required">Disciplina</label><input class="form-input" id="f-disciplina" list="list-disciplinas" placeholder="Ex: Direito Constitucional"><datalist id="list-disciplinas"></datalist></div>
+            <div class="form-group"><label class="form-label">Assunto</label><input class="form-input" id="f-assunto" list="list-assuntos" placeholder="Ex: Princípios"><datalist id="list-assuntos"></datalist></div>
+            <div class="form-group"><label class="form-label">Subassunto</label><input class="form-input" id="f-subassunto" placeholder="Ex: Legalidade"></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">Questão</div>
+          <div class="form-group"><label class="form-label required">Enunciado</label><textarea class="form-input form-textarea" id="f-enunciado" rows="4" placeholder="Cole ou escreva o enunciado..."></textarea></div>
+
+          <!-- Tipo de questão -->
+          <div class="form-group">
+            <label class="form-label">Tipo de questão</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <button type="button" id="tipo-multipla" onclick="setTipoQuestao('multipla')"
+                style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 12px;border:2px solid var(--indigo);border-radius:12px;background:var(--indigo-light);cursor:pointer;transition:all .15s">
+                <div style="width:36px;height:36px;border-radius:10px;background:var(--indigo);display:flex;align-items:center;justify-content:center">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><line x1="13" y1="12" x2="20" y2="12"/><line x1="13" y1="5" x2="20" y2="5"/><line x1="13" y1="19" x2="20" y2="19"/></svg>
+                </div>
+                <div>
+                  <div style="font-size:13px;font-weight:700;color:var(--indigo2)">Múltipla escolha</div>
+                  <div style="font-size:11px;color:var(--text2);margin-top:1px">Alternativas A a E</div>
+                </div>
+              </button>
+              <button type="button" id="tipo-certo-errado" onclick="setTipoQuestao('certo_errado')"
+                style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 12px;border:2px solid var(--border2);border-radius:12px;background:var(--surface);cursor:pointer;transition:all .15s">
+                <div style="width:36px;height:36px;border-radius:10px;background:var(--border);display:flex;align-items:center;justify-content:center">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <div>
+                  <div style="font-size:13px;font-weight:700;color:var(--text2)">Certo ou Errado</div>
+                  <div style="font-size:11px;color:var(--text3);margin-top:1px">Afirmativa V/F</div>
+                </div>
+              </button>
+            </div>
+            <input type="hidden" id="f-tipo" value="multipla">
+          </div>
+
+          <!-- Múltipla escolha -->
+          <div id="secao-multipla">
+            <div class="form-group">
+              <label class="form-label">Alternativas</label>
+              <div id="alternativas-wrap">
+                <div class="alt-row"><span class="alt-letra">A</span><input class="form-input" id="f-alt-a" placeholder="Alternativa A"></div>
+                <div class="alt-row"><span class="alt-letra">B</span><input class="form-input" id="f-alt-b" placeholder="Alternativa B"></div>
+                <div class="alt-row"><span class="alt-letra">C</span><input class="form-input" id="f-alt-c" placeholder="Alternativa C"></div>
+                <div class="alt-row"><span class="alt-letra">D</span><input class="form-input" id="f-alt-d" placeholder="Alternativa D"></div>
+                <div class="alt-row"><span class="alt-letra">E</span><input class="form-input" id="f-alt-e" placeholder="Alternativa E"></div>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group"><label class="form-label">Resposta correta</label><select class="form-input" id="f-resp-correta"><option value="">—</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+              <div class="form-group"><label class="form-label">Minha resposta</label><select class="form-input" id="f-minha-resp"><option value="">—</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+            </div>
+          </div>
+
+          <!-- Certo ou Errado -->
+          <div id="secao-certo-errado" style="display:none">
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">A afirmativa é</label>
+                <div style="display:flex;gap:8px">
+                  <button type="button" id="ce-correta-certo" class="radio-btn" onclick="selCertoErrado('correta','Certo')" style="flex:1;font-size:13px">✓ Certo</button>
+                  <button type="button" id="ce-correta-errado" class="radio-btn" onclick="selCertoErrado('correta','Errado')" style="flex:1;font-size:13px">✗ Errado</button>
+                </div>
+                <input type="hidden" id="f-ce-correta">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Minha resposta foi</label>
+                <div style="display:flex;gap:8px">
+                  <button type="button" id="ce-minha-certo" class="radio-btn" onclick="selCertoErrado('minha','Certo')" style="flex:1;font-size:13px">✓ Certo</button>
+                  <button type="button" id="ce-minha-errado" class="radio-btn" onclick="selCertoErrado('minha','Errado')" style="flex:1;font-size:13px">✗ Errado</button>
+                </div>
+                <input type="hidden" id="f-ce-minha">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">Resultado e Análise</div>
+          <div class="form-group">
+            <label class="form-label required">Resultado</label>
+            <div class="radio-grid">
+              <button type="button" class="radio-btn" data-res="acertei" onclick="selResult(this)">✓ Acertei</button>
+              <button type="button" class="radio-btn" data-res="errei" onclick="selResult(this)">✗ Errei</button>
+              <button type="button" class="radio-btn" data-res="chutei" onclick="selResult(this)">🎲 Chutei</button>
+              <button type="button" class="radio-btn" data-res="duvida" onclick="selResult(this)">? Dúvida</button>
+            </div>
+            <input type="hidden" id="f-resultado">
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label required">Dificuldade</label><select class="form-input" id="f-dificuldade"><option value="facil">Fácil</option><option value="media" selected>Média</option><option value="dificil">Difícil</option></select></div>
+            <div class="form-group" id="motivo-wrap" style="display:none"><label class="form-label">Motivo do erro</label><select class="form-input" id="f-motivo"><option value="">Selecione...</option><option value="nao_sabia">Não sabia o conteúdo</option><option value="esqueci">Esqueci o conteúdo</option><option value="interpretacao">Erro de interpretação</option><option value="atencao">Falta de atenção</option><option value="confusao">Confusão entre conceitos</option><option value="outro">Outro motivo</option></select></div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">Anotações Pessoais</div>
+          <div class="form-group">
+            <label class="form-label">O que aprendi</label>
+            <div class="editor-wrap">
+              <div class="editor-toolbar" data-target="f-anotacoes">
+                <button type="button" title="Negrito" onclick="fmt('bold')"><b>N</b></button>
+                <button type="button" title="Itálico" onclick="fmt('italic')"><i>I</i></button>
+                <button type="button" title="Sublinhado" onclick="fmt('underline')"><u>S</u></button>
+                <button type="button" title="Riscado" onclick="fmt('strikeThrough')"><s>R</s></button>
+                <span class="sep"></span>
+                <button type="button" title="Título" onclick="fmt('formatBlock','h3')">T1</button>
+                <button type="button" title="Subtítulo" onclick="fmt('formatBlock','h4')">T2</button>
+                <button type="button" title="Parágrafo" onclick="fmt('formatBlock','p')">¶</button>
+                <span class="sep"></span>
+                <button type="button" title="Lista com marcadores" onclick="fmt('insertUnorderedList')">• Lista</button>
+                <button type="button" title="Lista numerada" onclick="fmt('insertOrderedList')">1. Lista</button>
+                <span class="sep"></span>
+                <button type="button" title="Destaque amarelo" onclick="fmtCor('yellow')" style="background:#fef08a;border-color:#ca8a04;color:#713f12">A</button>
+                <button type="button" title="Texto verde" onclick="fmtCorTexto('#16a34a')" style="color:#16a34a;font-weight:700">A</button>
+                <button type="button" title="Texto vermelho" onclick="fmtCorTexto('#dc2626')" style="color:#dc2626;font-weight:700">A</button>
+                <button type="button" title="Texto azul" onclick="fmtCorTexto('#2563eb')" style="color:#2563eb;font-weight:700">A</button>
+                <button type="button" title="Texto roxo" onclick="fmtCorTexto('#7c3aed')" style="color:#7c3aed;font-weight:700">A</button>
+                <span class="sep"></span>
+                <button type="button" title="Inserir imagem" onclick="inserirImagem('f-anotacoes')">🖼 Img</button>
+                <button type="button" title="Limpar formatação" onclick="fmt('removeFormat')">✕ Limpar</button>
+              </div>
+              <div class="editor-body" id="f-anotacoes" contenteditable="true" data-placeholder="Dicas para não errar novamente..."></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Explicação correta</label>
+            <div class="editor-wrap">
+              <div class="editor-toolbar" data-target="f-explicacao">
+                <button type="button" title="Negrito" onclick="fmt('bold')"><b>N</b></button>
+                <button type="button" title="Itálico" onclick="fmt('italic')"><i>I</i></button>
+                <button type="button" title="Sublinhado" onclick="fmt('underline')"><u>S</u></button>
+                <button type="button" title="Riscado" onclick="fmt('strikeThrough')"><s>R</s></button>
+                <span class="sep"></span>
+                <button type="button" title="Título" onclick="fmt('formatBlock','h3')">T1</button>
+                <button type="button" title="Subtítulo" onclick="fmt('formatBlock','h4')">T2</button>
+                <button type="button" title="Parágrafo" onclick="fmt('formatBlock','p')">¶</button>
+                <span class="sep"></span>
+                <button type="button" title="Lista com marcadores" onclick="fmt('insertUnorderedList')">• Lista</button>
+                <button type="button" title="Lista numerada" onclick="fmt('insertOrderedList')">1. Lista</button>
+                <span class="sep"></span>
+                <button type="button" title="Destaque amarelo" onclick="fmtCor('yellow')" style="background:#fef08a;border-color:#ca8a04;color:#713f12">A</button>
+                <button type="button" title="Texto verde" onclick="fmtCorTexto('#16a34a')" style="color:#16a34a;font-weight:700">A</button>
+                <button type="button" title="Texto vermelho" onclick="fmtCorTexto('#dc2626')" style="color:#dc2626;font-weight:700">A</button>
+                <button type="button" title="Texto azul" onclick="fmtCorTexto('#2563eb')" style="color:#2563eb;font-weight:700">A</button>
+                <button type="button" title="Texto roxo" onclick="fmtCorTexto('#7c3aed')" style="color:#7c3aed;font-weight:700">A</button>
+                <span class="sep"></span>
+                <button type="button" title="Inserir imagem" onclick="inserirImagem('f-explicacao')">🖼 Img</button>
+                <button type="button" title="Limpar formatação" onclick="fmt('removeFormat')">✕ Limpar</button>
+              </div>
+              <div class="editor-body" id="f-explicacao" contenteditable="true" data-placeholder="Fundamentação da resposta correta..."></div>
+            </div>
+          </div>
+        </div>
+        <input type="hidden" id="f-edit-id">
+        <button type="submit" class="btn btn-primary" style="width:100%">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="btn-salvar-text">Cadastrar questão</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- CADERNO -->
+<div class="page" id="page-caderno">
+  <div class="page-header">
+    <div><div class="page-title">Caderno de erros</div><div class="page-sub" id="caderno-count"></div></div>
+    <button class="btn btn-primary" onclick="showPage('nova',document.querySelector('[onclick*=nova]'))">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nova
+    </button>
+  </div>
+  <div class="filters">
+    <div class="search-wrap">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-input" id="busca-input" placeholder="Buscar..." oninput="renderCaderno()">
+    </div>
+    <select class="filter-select" id="filtro-disc" onchange="renderCaderno()"><option value="">Todas disciplinas</option></select>
+    <select class="filter-select" id="filtro-resultado" onchange="renderCaderno()"><option value="">Todos resultados</option><option value="acertei">Acertei</option><option value="errei">Errei</option><option value="chutei">Chutei</option><option value="duvida">Dúvida</option></select>
+    <select class="filter-select" id="filtro-dif" onchange="renderCaderno()"><option value="">Todas dificuldades</option><option value="facil">Fácil</option><option value="media">Média</option><option value="dificil">Difícil</option></select>
+  </div>
+  <div id="caderno-list"></div>
+</div>
+
+<!-- REVISAR -->
+<div class="page" id="page-revisar">
+  <div id="revisar-content"></div>
+</div>
+
+<!-- STATS -->
+<div class="page" id="page-stats">
+  <div class="page-header"><div><div class="page-title">Estatísticas</div><div class="page-sub">Análise do seu desempenho</div></div></div>
+  <div class="grid-4" id="stats-metrics"></div>
+  <div class="card">
+    <div class="card-header"><div class="card-header-left">Resultados</div></div>
+    <div class="card-body" id="stats-resultados"></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-header-left">Ranking por disciplina</div></div>
+    <div class="card-body" id="stats-disciplinas"></div>
+  </div>
+</div>
+
+<!-- RAIO-X -->
+<div class="page" id="page-raiox">
+  <div class="page-header"><div><div class="page-title">Meu Raio-X</div><div class="page-sub">Análise inteligente do desempenho</div></div></div>
+  <div id="raiox-content"></div>
+</div>
+
+<!-- FAVORITAS -->
+<div class="page" id="page-favoritas">
+  <div class="page-header"><div><div class="page-title">Favoritas</div><div class="page-sub" id="fav-count"></div></div></div>
+  <div id="favoritas-list"></div>
+</div>
+
+<!-- BACKUP -->
+<div class="page" id="page-backup">
+  <div class="page-header"><div><div class="page-title">Backup e Exportação</div><div class="page-sub">Exporte seus dados em diferentes formatos</div></div></div>
+
+  <div class="alert alert-warn" style="margin-bottom:20px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <div class="alert-text"><strong>Faça backup regularmente!</strong> Os dados ficam salvos no navegador. Se limpar o cache ou trocar de dispositivo, perderá tudo sem um backup.</div>
+  </div>
+
+  <!-- EXPORTAR -->
+  <div class="card">
+    <div class="card-header"><div class="card-header-left">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Exportar dados
+    </div></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
+
+        <!-- PDF -->
+        <button onclick="exportarPDF()" class="export-card" style="--hov:#fee2e2;--hovc:#ef4444">
+          <div style="width:44px;height:44px;border-radius:10px;background:#fee2e2;display:flex;align-items:center;justify-content:center;margin-bottom:10px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          </div>
+          <div style="font-size:14px;font-weight:700;color:#dc2626;margin-bottom:3px">PDF para impressão</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.5">Relatório formatado, com capa, sumário por disciplina e questões completas com anotações</div>
+        </button>
+
+        <!-- Word -->
+        <button onclick="exportarWord()" class="export-card" style="--hov:#dbeafe;--hovc:#2563eb">
+          <div style="width:44px;height:44px;border-radius:10px;background:#dbeafe;display:flex;align-items:center;justify-content:center;margin-bottom:10px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 13l2 4 2-4 2 4 2-4"/></svg>
+          </div>
+          <div style="font-size:14px;font-weight:700;color:#2563eb;margin-bottom:3px">Word (.docx)</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.5">Documento editável com todas as questões, anotações e explicações organizadas por disciplina</div>
+        </button>
+
+        <!-- Excel -->
+        <button onclick="exportarExcel()" class="export-card" style="--hov:#dcfce7;--hovc:#16a34a">
+          <div style="width:44px;height:44px;border-radius:10px;background:#dcfce7;display:flex;align-items:center;justify-content:center;margin-bottom:10px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+          </div>
+          <div style="font-size:14px;font-weight:700;color:#16a34a;margin-bottom:3px">Excel (.xlsx)</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.5">Planilha colorida com abas por disciplina, estatísticas e formatação condicional por resultado</div>
+        </button>
+
+        <!-- Backup JSON -->
+        <button onclick="exportarJSON()" class="export-card" style="--hov:#eef2ff;--hovc:#6366f1">
+          <div style="width:44px;height:44px;border-radius:10px;background:#eef2ff;display:flex;align-items:center;justify-content:center;margin-bottom:10px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          </div>
+          <div style="font-size:14px;font-weight:700;color:#6366f1;margin-bottom:3px">Backup JSON</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.5">Arquivo completo para restaurar o app exatamente como está. Inclui revisões e histórico</div>
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- RESTAURAR -->
+  <div class="card">
+    <div class="card-header"><div class="card-header-left">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Restaurar backup
+    </div></div>
+    <div class="card-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Restaure um backup JSON salvo anteriormente. <strong style="color:var(--red-text)">Atenção: os dados atuais serão substituídos.</strong></p>
+      <label style="display:flex;align-items:center;justify-content:center;gap:10px;padding:20px;border:2px dashed var(--border2);border-radius:10px;cursor:pointer;font-size:13px;color:var(--text2);transition:all .15s" onmouseover="this.style.borderColor='#6366f1';this.style.color='#4338ca';this.style.background='#eef2ff'" onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--text2)';this.style.background='none'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Clique para selecionar arquivo JSON de backup
+        <input type="file" accept=".json" onchange="importarJSON(event)" style="display:none">
+      </label>
+    </div>
+  </div>
+
+  <!-- INFO -->
+  <div class="card">
+    <div class="card-header"><div class="card-header-left">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Armazenamento atual
+    </div></div>
+    <div class="card-body" id="backup-info"></div>
+  </div>
+</div>
+
+</main>
+
+<!-- MODAL REVISÃO DETALHES -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Detalhes</span>
+      <button class="modal-close" onclick="closeModal()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-title">Excluir questão?</div>
+    <div class="confirm-text">Esta ação não pode ser desfeita.</div>
+    <div class="confirm-btns">
+      <button class="btn btn-outline" onclick="closeConfirm()">Cancelar</button>
+      <button class="btn btn-danger" id="confirm-ok">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+
+
+<script>
+
+// ─── EDITOR RICO ─────────────────────────────────────────────────────────────
+let editorAtivo = null
+
+document.addEventListener('focusin', e => {
+  if(e.target.classList.contains('editor-body')) editorAtivo = e.target
+})
+
+function fmt(cmd, val) {
+  if(editorAtivo) editorAtivo.focus()
+  document.execCommand(cmd, false, val || null)
+}
+
+function fmtCor(cor) {
+  if(editorAtivo) editorAtivo.focus()
+  document.execCommand('hiliteColor', false, cor)
+}
+
+function fmtCorTexto(cor) {
+  if(editorAtivo) editorAtivo.focus()
+  document.execCommand('foreColor', false, cor)
+}
+
+function inserirImagem(editorId) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = 'image/*'
+  input.onchange = (e) => {
+    const file = e.target.files[0]
+    if(!file) return
+    inserirImagemFile(file, editorId)
+  }
+  input.click()
+}
+
+function inserirImagemFile(file, editorId) {
+  const reader = new FileReader()
+  reader.onload = (ev) => {
+    inserirImagemComWrapper(ev.target.result, editorId)
+  }
+  reader.readAsDataURL(file)
+}
+
+// Suporte a colar imagem (Ctrl+V) e arrastar nos editores
+document.addEventListener('paste', e => {
+  const editor = e.target.closest('.editor-body')
+  if(!editor) return
+  const items = e.clipboardData?.items
+  if(!items) return
+  for(const item of items) {
+    if(item.type.startsWith('image/')) {
+      e.preventDefault()
+      editorAtivo = editor
+      inserirImagemFile(item.getAsFile(), null)
+      return
+    }
+  }
+})
+
+document.addEventListener('dragover', e => {
+  if(e.target.closest('.editor-body')) e.preventDefault()
+})
+
+document.addEventListener('drop', e => {
+  const editor = e.target.closest('.editor-body')
+  if(!editor) return
+  e.preventDefault()
+  editor.focus()
+  editorAtivo = editor
+  const files = e.dataTransfer?.files
+  if(files?.length > 0 && files[0].type.startsWith('image/')) {
+    inserirImagemFile(files[0], null)
+  }
+})
+
+function getEditorHTML(id) {
+  const el = document.getElementById(id)
+  return el ? el.innerHTML : ''
+}
+
+function setEditorHTML(id, html) {
+  const el = document.getElementById(id)
+  if(el) el.innerHTML = html || ''
+}
+
+function clearEditor(id) {
+  const el = document.getElementById(id)
+  if(el) el.innerHTML = ''
+}
+
+// ─── STORAGE ─────────────────────────────────────────────────────────────────
+
+// ─── FIREBASE ─────────────────────────────────────────────────────────────────
+let _db = null
+let _firebaseReady = false
+let _cache = { questoes: null, revisoes: null }
+
+function getFirebaseConfig() {
+  const hardcoded = {
+    apiKey: "AIzaSyDSQ7xE-zbcqagWnWtOo3v7JGOlCJVNY7M",
+    authDomain: "caderno-erros-87a2d.firebaseapp.com",
+    projectId: "caderno-erros-87a2d",
+    storageBucket: "caderno-erros-87a2d.appspot.com",
+    appId: "1:1025934893946:web:770ba41224322dcab7acc3",
+  }
+  try { return JSON.parse(localStorage.getItem('fb_config') || 'null') || hardcoded }
+  catch { return hardcoded }
+}
+
+async function initFirebase() {
+  const cfg = getFirebaseConfig()
+  if (!cfg) return false
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(cfg)
+    _db = firebase.firestore()
+    await _db.collection('questoes').limit(1).get()
+    _firebaseReady = true
+    return true
+  } catch(e) { console.error('Firebase:', e); return false }
+}
+
+function mapToDB(q) {
+  return {
+    plataforma: q.plataforma||null, concurso: q.concurso||null,
+    cargo: q.cargo||null, banca: q.banca||null, ano: q.ano||null,
+    disciplina: q.disciplina||null, assunto: q.assunto||null,
+    subassunto: q.subassunto||null, numero_questao: q.numero||null,
+    enunciado: q.enunciado, alternativa_a: q.altA||null,
+    alternativa_b: q.altB||null, alternativa_c: q.altC||null,
+    alternativa_d: q.altD||null, alternativa_e: q.altE||null,
+    resposta_correta: q.respostaCorreta||null, minha_resposta: q.minhaResposta||null,
+    resultado: q.resultado, dificuldade: q.dificuldade||'media',
+    motivo_erro: q.motivo||null, anotacoes: q.anotacoes||null,
+    explicacao: q.explicacao||null, proxima_revisao: q.proximaRevisao||null,
+    total_revisoes: q.totalRevisoes??0, favoritada: q.favoritada??false,
+    tipo: q.tipo||'multipla',
+  }
+}
+
+function mapFromDB(r) {
+  return {
+    id: r.id, plataforma: r.plataforma, concurso: r.concurso,
+    cargo: r.cargo, banca: r.banca, ano: r.ano,
+    disciplina: r.disciplina, assunto: r.assunto, subassunto: r.subassunto,
+    numero: r.numero_questao, enunciado: r.enunciado,
+    altA: r.alternativa_a, altB: r.alternativa_b, altC: r.alternativa_c,
+    altD: r.alternativa_d, altE: r.alternativa_e,
+    respostaCorreta: r.resposta_correta, minhaResposta: r.minha_resposta,
+    resultado: r.resultado, dificuldade: r.dificuldade, motivo: r.motivo_erro,
+    anotacoes: r.anotacoes, explicacao: r.explicacao,
+    proximaRevisao: r.proxima_revisao, totalRevisoes: r.total_revisoes??0,
+    favoritada: r.favoritada??false, tipo: r.tipo||'multipla',
+    createdAt: r.created_at?.toDate ? r.created_at.toDate().toISOString().slice(0,10) : (r.created_at||today()),
+    updatedAt: r.updated_at?.toDate ? r.updated_at.toDate().toISOString().slice(0,10) : today(),
+  }
+}
+
+function mapRevFromDB(r) {
+  return { id: r.id, questaoId: r.questao_id, data: r.data_revisao||today(), desempenho: r.desempenho }
+}
+
+const DB = {
+  load: async () => {
+    const [qSnap, rSnap] = await Promise.all([
+      _db.collection('questoes').orderBy('created_at','desc').get(),
+      _db.collection('revisoes').orderBy('created_at','desc').get(),
+    ])
+    _cache.questoes = qSnap.docs.map(d => mapFromDB({id:d.id,...d.data()}))
+    _cache.revisoes = rSnap.docs.map(d => mapRevFromDB({id:d.id,...d.data()}))
+  },
+  questoes: () => _cache.questoes ?? [],
+  revisoes: () => _cache.revisoes ?? [],
+
+  addQuestao: async (q) => {
+    if (_firebaseReady) {
+      const row = mapToDB(q)
+      row.created_at = firebase.firestore.FieldValue.serverTimestamp()
+      row.updated_at = firebase.firestore.FieldValue.serverTimestamp()
+      const ref = await _db.collection('questoes').add(row)
+      const doc = await ref.get()
+      const mapped = mapFromDB({id:doc.id,...doc.data()})
+      _cache.questoes = [mapped,..._cache.questoes]
+      return mapped
+    } else {
+      _cache.questoes = [q,...(_cache.questoes||[])]
+      _saveLocal(); return q
+    }
+  },
+
+  updateQuestao: async (id, updates) => {
+    if (_firebaseReady) {
+      const row = mapToDB({...(_cache.questoes.find(q=>q.id===id)||{}),...updates})
+      row.updated_at = firebase.firestore.FieldValue.serverTimestamp()
+      await _db.collection('questoes').doc(id).update(row)
+    }
+    _cache.questoes = _cache.questoes.map(q => q.id===id ? {...q,...updates} : q)
+    if (!_firebaseReady) _saveLocal()
+  },
+
+  deleteQuestao: async (id) => {
+    if (_firebaseReady) {
+      const rSnap = await _db.collection('revisoes').where('questao_id','==',id).get()
+      const batch = _db.batch()
+      rSnap.docs.forEach(d => batch.delete(d.ref))
+      batch.delete(_db.collection('questoes').doc(id))
+      await batch.commit()
+    }
+    _cache.questoes = _cache.questoes.filter(q => q.id!==id)
+    _cache.revisoes = _cache.revisoes.filter(r => r.questaoId!==id)
+    if (!_firebaseReady) _saveLocal()
+  },
+
+  addRevisao: async (r) => {
+    if (_firebaseReady) {
+      const row = { questao_id:r.questaoId, data_revisao:r.data, desempenho:r.desempenho,
+        created_at: firebase.firestore.FieldValue.serverTimestamp() }
+      const ref = await _db.collection('revisoes').add(row)
+      const doc = await ref.get()
+      _cache.revisoes = [mapRevFromDB({id:doc.id,...doc.data()}),..._cache.revisoes]
+    } else {
+      _cache.revisoes = [r,...(_cache.revisoes||[])]
+      _saveLocal()
+    }
+  },
+
+  get: () => ({questoes:_cache.questoes||[], revisoes:_cache.revisoes||[]}),
+}
+
+function _saveLocal() {
+  localStorage.setItem('cadernoErros', JSON.stringify({questoes:_cache.questoes||[], revisoes:_cache.revisoes|[]}))
+}
+
+async function dbOp(fn, msg) {
+  try {
+    const r = await fn()
+    if (msg) toast(msg)
+    return r
+  } catch(e) {
+    console.error(e)
+    toast('Erro ao salvar. Verifique a conexão.','error')
+    throw e
+  }
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+const uid = () => Math.random().toString(36).slice(2)+Date.now().toString(36)
+const today = () => new Date().toISOString().slice(0,10)
+const addDays = (d,n) => { const dt = new Date(d); dt.setDate(dt.getDate()+n); return dt.toISOString().slice(0,10); }
+const fmtDate = (s) => s ? new Date(s+'T00:00:00').toLocaleDateString('pt-BR') : ''
+
+const CORES = ['#6366f1','#8b5cf6','#ec4899','#ef4444','#f97316','#eab308','#22c55e','#14b8a6','#06b6d4','#3b82f6']
+const discCor = (nome) => { let h=0; for(let c of nome)h=(h<<5)-h+c.charCodeAt(0); return CORES[Math.abs(h)%CORES.length]; }
+
+const RES_LABELS = {acertei:'Acertei',errei:'Errei',chutei:'Chutei',duvida:'Dúvida'}
+const RES_BADGE = {acertei:'badge-green',errei:'badge-red',chutei:'badge-amber',duvida:'badge-blue'}
+const DIF_LABELS = {facil:'Fácil',media:'Média',dificil:'Difícil'}
+const DIF_BADGE = {facil:'badge-green',media:'badge-amber',dificil:'badge-red'}
+
+const FRASES = [
+  'Cada questão resolvida é um passo mais perto da aprovação. 🎯',
+  'Errar faz parte. O que importa é aprender com o erro. 💡',
+  'Consistência supera intensidade. Estude um pouco todo dia. 📅',
+  'Você não precisa ser perfeito, precisa ser persistente. 🔥',
+  'Cada revisão de hoje é um ponto a mais na prova. ✅',
+]
+
+function proximaRevisao(totalRevisoes, desempenho) {
+  const intervalos = [1,7,30,90]
+  if(desempenho==='continuo_errando') return addDays(today(),1)
+  const idx = Math.min(totalRevisoes, intervalos.length-1)
+  const mult = desempenho==='aprendi' ? 2 : 1
+  return addDays(today(), intervalos[idx]*mult)
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+let toastTimer
+function toast(msg, type='success') {
+  const t = document.getElementById('toast')
+  t.textContent = msg
+  t.className = `toast show ${type}`
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => t.className='toast', 3000)
+}
+
+// ─── NAVEGAÇÃO ────────────────────────────────────────────────────────────────
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'))
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'))
+  document.getElementById('page-'+id).classList.add('active')
+  if(btn) btn.classList.add('active')
+  closeSidebar()
+  if(id==='dashboard') renderDashboard()
+  if(id==='caderno') renderCaderno()
+  if(id==='revisar') renderRevisar()
+  if(id==='stats') renderStats()
+  if(id==='raiox') renderRaioX()
+  if(id==='favoritas') renderFavoritas()
+  if(id==='backup') renderBackupInfo()
+  if(id==='nova') { resetForm(); document.getElementById('form-title').textContent='Nova questão'; document.getElementById('btn-salvar-text').textContent='Cadastrar questão'; }
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('show'); }
+function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('show'); }
+
+// ─── CONTROLE DE IMAGENS COM ALÇAS ───────────────────────────────────────────
+let wrapperAtivo = null
+let resizing = false
+let resizeStartX = 0, resizeStartW = 0, resizeDir = ''
+
+// Cria wrapper com alças ao inserir imagem
+function criarWrapperImagem(img) {
+  const wrapper = document.createElement('span')
+  wrapper.className = 'img-wrapper'
+  wrapper.contentEditable = 'false'
+
+  // Alças
+  const handles = ['nw','n','ne','e','se','s','sw','w']
+  handles.forEach(dir => {
+    const h = document.createElement('span')
+    h.className = `img-handle ${dir}`
+    h.dataset.dir = dir
+    h.addEventListener('mousedown', iniciarResize)
+    wrapper.appendChild(h)
+  })
+
+  // Botão deletar
+  const del = document.createElement('span')
+  del.className = 'img-delete-btn'
+  del.innerHTML = '×'
+  del.title = 'Remover imagem'
+  del.addEventListener('click', e => {
+    e.stopPropagation()
+    wrapper.remove()
+    wrapperAtivo = null
+    toast('Imagem removida')
+  })
+  wrapper.appendChild(del)
+
+  wrapper.appendChild(img)
+  return wrapper
+}
+
+// Quando inserir imagem, envolve com wrapper
+function inserirImagemComWrapper(src, editorId) {
+  const editor = editorId ? document.getElementById(editorId) : editorAtivo
+  if(!editor) return
+  editor.focus()
+
+  const img = document.createElement('img')
+  img.src = src
+  img.style.width = '100%'
+  const wrapper = criarWrapperImagem(img)
+
+  // Inserir no cursor
+  const sel = window.getSelection()
+  if(sel && sel.rangeCount) {
+    const range = sel.getRangeAt(0)
+    range.collapse(false)
+    range.insertNode(wrapper)
+    // Mover cursor após a imagem
+    range.setStartAfter(wrapper)
+    range.collapse(true)
+    sel.removeAllRanges()
+    sel.addRange(range)
+  } else {
+    editor.appendChild(wrapper)
+  }
+
+  selecionarWrapper(wrapper)
+  toast('Imagem inserida! Arraste as alças para redimensionar.')
+}
+
+// Selecionar wrapper
+function selecionarWrapper(wrapper) {
+  deselecionarTudo()
+  wrapperAtivo = wrapper
+  wrapper.classList.add('selecionada')
+}
+
+function deselecionarTudo() {
+  document.querySelectorAll('.img-wrapper.selecionada')
+    .forEach(w => w.classList.remove('selecionada'))
+  wrapperAtivo = null
+}
+
+// Clicar na imagem seleciona
+document.addEventListener('click', e => {
+  const wrapper = e.target.closest('.img-wrapper')
+  if(wrapper) {
+    selecionarWrapper(wrapper)
+    e.stopPropagation()
+    return
+  }
+  if(!e.target.closest('.img-delete-btn')) {
+    deselecionarTudo()
+  }
+})
+
+// Resize por arrastar alça
+function iniciarResize(e) {
+  e.preventDefault()
+  e.stopPropagation()
+  resizing = true
+  resizeDir = e.target.dataset.dir
+  resizeStartX = e.clientX
+  const img = wrapperAtivo?.querySelector('img')
+  resizeStartW = img ? img.offsetWidth : 200
+  document.addEventListener('mousemove', onResize)
+  document.addEventListener('mouseup', pararResize)
+}
+
+function onResize(e) {
+  if(!resizing || !wrapperAtivo) return
+  const img = wrapperAtivo.querySelector('img')
+  if(!img) return
+  const dx = e.clientX - resizeStartX
+  const dir = resizeDir
+  let novaW = resizeStartW
+
+  if(dir.includes('e')) novaW = resizeStartW + dx
+  if(dir.includes('w')) novaW = resizeStartW - dx
+
+  novaW = Math.max(40, Math.min(novaW, wrapperAtivo.parentElement?.offsetWidth || 800))
+  img.style.width = novaW + 'px'
+  img.style.maxWidth = '100%'
+}
+
+function pararResize() {
+  resizing = false
+  document.removeEventListener('mousemove', onResize)
+  document.removeEventListener('mouseup', pararResize)
+}
+
+// Tecla Delete remove imagem selecionada
+document.addEventListener('keydown', e => {
+  if((e.key === 'Delete' || e.key === 'Backspace') && wrapperAtivo) {
+    const editor = wrapperAtivo.closest('.editor-body')
+    if(editor && document.activeElement !== editor) {
+      wrapperAtivo.remove()
+      wrapperAtivo = null
+    }
+  }
+})
+
+// ─── FLUXO CLAUDE NO CHAT ────────────────────────────────────────────────────
+
+const PROMPT_CLAUDE = `Analise a imagem desta questão de concurso público e extraia os dados.
+Responda APENAS com o JSON abaixo, sem texto adicional, sem explicações, sem markdown:
+
+{
+  "tipo": "multipla" (ou "certo_errado" se for questão de certo/errado),
+  "enunciado": "texto completo do enunciado",
+  "alternativa_a": "texto da alternativa A ou string vazia",
+  "alternativa_b": "texto da alternativa B ou string vazia",
+  "alternativa_c": "texto da alternativa C ou string vazia",
+  "alternativa_d": "texto da alternativa D ou string vazia",
+  "alternativa_e": "texto da alternativa E ou string vazia",
+  "resposta_correta": "A, B, C, D, E, Certo ou Errado se visivel, caso contrario string vazia",
+  "banca": "nome da banca se visivel",
+  "ano": "ano se visivel",
+  "concurso": "nome do concurso se visivel",
+  "numero_questao": "numero se visivel",
+  "disciplina": "disciplina provavel pelo conteudo",
+  "assunto": "assunto especifico"
+}`
+
+function mostrarInstrucao() {
+  const w = document.getElementById('instrucao-wrap')
+  w.style.display = w.style.display === 'none' ? '' : 'none'
+}
+
+function copiarPrompt() {
+  navigator.clipboard.writeText(PROMPT_CLAUDE)
+    .then(() => toast('Instrução copiada! Cole no Claude junto com o print da questão.'))
+    .catch(() => toast('Erro ao copiar','error'))
+}
+
+function mostrarColar() {
+  document.getElementById('colar-wrap').style.display = ''
+  document.getElementById('instrucao-wrap').style.display = 'none'
+  setTimeout(() => document.getElementById('input-json-claude').focus(), 100)
+}
+
+function fecharColar() {
+  document.getElementById('colar-wrap').style.display = 'none'
+  document.getElementById('input-json-claude').value = ''
+}
+
+function setTipoQuestao(tipo) {
+  document.getElementById('f-tipo').value = tipo
+  const isMultipla = tipo === 'multipla'
+  document.getElementById('secao-multipla').style.display = isMultipla ? '' : 'none'
+  document.getElementById('secao-certo-errado').style.display = isMultipla ? 'none' : ''
+
+  const btnM = document.getElementById('tipo-multipla')
+  const btnCE = document.getElementById('tipo-certo-errado')
+
+  // Múltipla escolha — ativo
+  btnM.style.borderColor = isMultipla ? 'var(--indigo)' : 'var(--border2)'
+  btnM.style.background = isMultipla ? 'var(--indigo-light)' : 'var(--surface)'
+  btnM.querySelector('div').style.background = isMultipla ? 'var(--indigo)' : 'var(--border)'
+  btnM.querySelector('svg').setAttribute('stroke', isMultipla ? 'white' : 'var(--text2)')
+  btnM.querySelectorAll('div')[1].querySelector('div').style.color = isMultipla ? 'var(--indigo2)' : 'var(--text2)'
+
+  // Certo/Errado — ativo
+  btnCE.style.borderColor = !isMultipla ? 'var(--green)' : 'var(--border2)'
+  btnCE.style.background = !isMultipla ? 'var(--green-light)' : 'var(--surface)'
+  btnCE.querySelector('div').style.background = !isMultipla ? 'var(--green)' : 'var(--border)'
+  btnCE.querySelector('svg').setAttribute('stroke', !isMultipla ? 'white' : 'var(--text2)')
+  btnCE.querySelectorAll('div')[1].querySelector('div').style.color = !isMultipla ? 'var(--green-dark)' : 'var(--text2)'
+
+  if(!isMultipla) {
+    document.getElementById('f-ce-correta').value = ''
+    document.getElementById('f-ce-minha').value = ''
+    ;['ce-correta-certo','ce-correta-errado','ce-minha-certo','ce-minha-errado']
+      .forEach(id => document.getElementById(id).className = 'radio-btn')
+  }
+}
+
+function selCertoErrado(campo, valor) {
+  document.getElementById(`f-ce-${campo}`).value = valor
+  const prefixo = campo === 'correta' ? 'ce-correta' : 'ce-minha'
+  ;['certo','errado'].forEach(v => {
+    const btn = document.getElementById(`${prefixo}-${v}`)
+    const ativo = valor.toLowerCase() === v
+    btn.className = 'radio-btn' + (ativo ? (valor==='Certo' ? ' sel-green' : ' sel-red') : '')
+  })
+}
+
+
+let resultadoSelecionado = ''
+
+function preencherFormulario(json) {
+  if(json.enunciado) document.getElementById('f-enunciado').value = json.enunciado
+  if(json.banca) document.getElementById('f-banca').value = json.banca
+  if(json.ano) document.getElementById('f-ano').value = json.ano
+  if(json.concurso) document.getElementById('f-concurso').value = json.concurso
+  if(json.disciplina) document.getElementById('f-disciplina').value = json.disciplina
+  if(json.assunto) document.getElementById('f-assunto').value = json.assunto
+  if(json.numero_questao) document.getElementById('f-numero').value = json.numero_questao
+
+  const tipo = json.tipo || 'multipla'
+  setTipoQuestao(tipo)
+
+  if(tipo === 'multipla') {
+    if(json.alternativa_a) document.getElementById('f-alt-a').value = json.alternativa_a
+    if(json.alternativa_b) document.getElementById('f-alt-b').value = json.alternativa_b
+    if(json.alternativa_c) document.getElementById('f-alt-c').value = json.alternativa_c
+    if(json.alternativa_d) document.getElementById('f-alt-d').value = json.alternativa_d
+    if(json.alternativa_e) document.getElementById('f-alt-e').value = json.alternativa_e
+    if(json.resposta_correta && ['A','B','C','D','E'].includes(json.resposta_correta)) {
+      document.getElementById('f-resp-correta').value = json.resposta_correta
+    }
+  } else {
+    if(json.resposta_correta === 'Certo' || json.resposta_correta === 'Errado') {
+      selCertoErrado('correta', json.resposta_correta)
+    }
+  }
+}
+
+function processarJsonClaude() {
+  let texto = document.getElementById('input-json-claude').value.trim()
+  if(!texto) { toast('Cole a resposta do Claude primeiro','error'); return }
+
+  // Limpar markdown
+  texto = texto.replace(/```json|```/g,'').trim()
+
+  // Tentar extrair JSON mesmo que tenha texto antes/depois
+  const match = texto.match(/\{[\s\S]*\}/)
+  if(match) texto = match[0]
+
+  try {
+    const json = JSON.parse(texto)
+    preencherFormulario(json)
+    fecharColar()
+    toast('Formulário preenchido! Revise os dados e salve.')
+    document.getElementById('questao-form').scrollIntoView({behavior:'smooth', block:'start'})
+  } catch(err) {
+    console.error('Erro JSON:', err, '\nTexto:', texto)
+    toast('Erro ao processar. Abra o Console (F12) para ver o detalhe.','error')
+  }
+}
+
+
+
+
+
+function selResult(btn) {
+  document.querySelectorAll('[data-res]').forEach(b => b.className='radio-btn')
+  const r = btn.dataset.res
+  resultadoSelecionado = r
+  document.getElementById('f-resultado').value = r
+  const classes = {acertei:'sel-green',errei:'sel-red',chutei:'sel-amber',duvida:'sel-blue'}
+  btn.classList.add(classes[r])
+  document.getElementById('motivo-wrap').style.display = ['errei','chutei','duvida'].includes(r) ? '' : 'none'
+}
+
+function resetForm() {
+  document.getElementById('questao-form').reset()
+  document.querySelectorAll('[data-res]').forEach(b=>b.className='radio-btn')
+  resultadoSelecionado = ''
+  document.getElementById('f-resultado').value = ''
+  document.getElementById('f-edit-id').value = ''
+  document.getElementById('motivo-wrap').style.display='none'
+  clearEditor('f-anotacoes')
+  clearEditor('f-explicacao')
+  editorAtivo = null
+  setTipoQuestao('multipla')
+  atualizarDatalistDisciplinas()
+}
+
+function atualizarDatalistDisciplinas() {
+  const qs = DB.questoes()
+  const discs = [...new Set(qs.map(q=>q.disciplina).filter(Boolean))]
+  const assuntos = [...new Set(qs.map(q=>q.assunto).filter(Boolean))]
+  document.getElementById('list-disciplinas').innerHTML = discs.map(d=>`<option>${d}</option>`).join('')
+  document.getElementById('list-assuntos').innerHTML = assuntos.map(a=>`<option>${a}</option>`).join('')
+}
+
+async function salvarQuestao(e) {
+  e.preventDefault()
+  const disc = document.getElementById('f-disciplina').value.trim()
+  const enunc = document.getElementById('f-enunciado').value.trim()
+  const res = document.getElementById('f-resultado').value
+  if(!disc) { toast('Informe a disciplina','error'); return; }
+  if(!enunc) { toast('Informe o enunciado','error'); return; }
+  if(!res) { toast('Selecione um resultado','error'); return; }
+
+  const editId = document.getElementById('f-edit-id').value
+  const tipo = document.getElementById('f-tipo').value || 'multipla'
+  const isCE = tipo === 'certo_errado'
+
+  // Respostas conforme tipo
+  const respostaCorreta = isCE
+    ? document.getElementById('f-ce-correta').value
+    : document.getElementById('f-resp-correta').value
+  const minhaResposta = isCE
+    ? document.getElementById('f-ce-minha').value
+    : document.getElementById('f-minha-resp').value
+
+  // Validação certo/errado
+  if(isCE && !respostaCorreta) { toast('Informe se a afirmativa é Certo ou Errado','error'); return }
+  if(isCE && !minhaResposta) { toast('Informe sua resposta (Certo ou Errado)','error'); return }
+
+  const precisaRevisar = ['errei','chutei','duvida'].includes(res)
+  const q = {
+    id: editId || uid(),
+    tipo,
+    plataforma: document.getElementById('f-plataforma').value.trim(),
+    concurso: document.getElementById('f-concurso').value.trim(),
+    cargo: document.getElementById('f-cargo').value.trim(),
+    banca: document.getElementById('f-banca').value.trim(),
+    ano: document.getElementById('f-ano').value.trim(),
+    disciplina: disc,
+    assunto: document.getElementById('f-assunto').value.trim(),
+    subassunto: document.getElementById('f-subassunto').value.trim(),
+    numero: document.getElementById('f-numero').value.trim(),
+    enunciado: enunc,
+    altA: isCE ? '' : document.getElementById('f-alt-a').value.trim(),
+    altB: isCE ? '' : document.getElementById('f-alt-b').value.trim(),
+    altC: isCE ? '' : document.getElementById('f-alt-c').value.trim(),
+    altD: isCE ? '' : document.getElementById('f-alt-d').value.trim(),
+    altE: isCE ? '' : document.getElementById('f-alt-e').value.trim(),
+    respostaCorreta,
+    minhaResposta,
+    resultado: res,
+    dificuldade: document.getElementById('f-dificuldade').value,
+    motivo: document.getElementById('f-motivo').value,
+    anotacoes: getEditorHTML('f-anotacoes'),
+    explicacao: getEditorHTML('f-explicacao'),
+    proximaRevisao: precisaRevisar ? addDays(today(),1) : null,
+    totalRevisoes: 0,
+    favoritada: false,
+    createdAt: editId ? undefined : today(),
+    updatedAt: today(),
+  }
+  if(editId) {
+    const orig = DB.questoes().find(x=>x.id===editId)
+    if(orig) { q.createdAt=orig.createdAt; q.totalRevisoes=orig.totalRevisoes; q.favoritada=orig.favoritada; }
+    await dbOp(() => DB.updateQuestao(editId, q), 'Questão atualizada!')
+  } else {
+    await dbOp(() => DB.addQuestao(q), 'Questão cadastrada!')
+  }
+  resetForm()
+  showPage('caderno', document.querySelector('[onclick*=caderno]'))
+}
+
+function editarQuestao(id) {
+  const q = DB.questoes().find(x=>x.id===id)
+  if(!q) return
+  showPage('nova', document.querySelector('[onclick*=nova]'))
+  document.getElementById('form-title').textContent = 'Editar questão'
+  document.getElementById('btn-salvar-text').textContent = 'Salvar alterações'
+  document.getElementById('f-edit-id').value = q.id
+  document.getElementById('f-plataforma').value = q.plataforma||''
+  document.getElementById('f-concurso').value = q.concurso||''
+  document.getElementById('f-cargo').value = q.cargo||''
+  document.getElementById('f-banca').value = q.banca||''
+  document.getElementById('f-ano').value = q.ano||''
+  document.getElementById('f-disciplina').value = q.disciplina||''
+  document.getElementById('f-assunto').value = q.assunto||''
+  document.getElementById('f-subassunto').value = q.subassunto||''
+  document.getElementById('f-numero').value = q.numero||''
+  document.getElementById('f-enunciado').value = q.enunciado||''
+  document.getElementById('f-alt-a').value = q.altA||''
+  document.getElementById('f-alt-b').value = q.altB||''
+  document.getElementById('f-alt-c').value = q.altC||''
+  document.getElementById('f-alt-d').value = q.altD||''
+  document.getElementById('f-alt-e').value = q.altE||''
+  // Tipo de questão
+  setTipoQuestao(q.tipo || 'multipla')
+  if(q.tipo === 'certo_errado') {
+    if(q.respostaCorreta) selCertoErrado('correta', q.respostaCorreta)
+    if(q.minhaResposta) selCertoErrado('minha', q.minhaResposta)
+  } else {
+    document.getElementById('f-resp-correta').value = q.respostaCorreta||''
+    document.getElementById('f-minha-resp').value = q.minhaResposta||''
+  }
+  document.getElementById('f-dificuldade').value = q.dificuldade||'media'
+  document.getElementById('f-motivo').value = q.motivo||''
+  setEditorHTML('f-anotacoes', q.anotacoes||'')
+  setEditorHTML('f-explicacao', q.explicacao||'')
+  if(q.resultado) {
+    const btn = document.querySelector(`[data-res="${q.resultado}"]`)
+    if(btn) selResult(btn)
+  }
+}
+
+// ─── QUESTÃO CARD ─────────────────────────────────────────────────────────────
+function questaoCardHTML(q) {
+  const cor = discCor(q.disciplina||'')
+  const fav = q.favoritada ? '#f59e0b' : 'currentColor'
+  const favFill = q.favoritada ? '#f59e0b' : 'none'
+  return `<div class="q-card">
+    <div class="q-bar" style="background:${cor}"></div>
+    <div class="q-body">
+      <div class="q-meta">
+        <span class="q-disc" style="background:${cor}">${q.disciplina||'Sem disciplina'}</span>
+        ${q.assunto?`<span class="q-assunto">${q.assunto}</span>`:''}
+        <button class="q-action fav" onclick="toggleFav('${q.id}')" style="margin-left:auto" title="Favoritar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="${favFill}" stroke="${fav}" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
+      </div>
+      <div class="q-text">${q.enunciado}</div>
+      ${q.tipo === 'certo_errado'
+        ? `<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;font-size:12px">
+            <span style="color:var(--text2)">Afirmativa:</span>
+            <span class="badge ${q.respostaCorreta==='Certo'?'badge-green':'badge-red'}">${q.respostaCorreta||'—'}</span>
+            <span style="color:var(--text2);margin-left:4px">Minha resp.:</span>
+            <span class="badge ${q.minhaResposta==='Certo'?'badge-green':'badge-red'}">${q.minhaResposta||'—'}</span>
+           </div>`
+        : ''
+      }
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        <span class="badge ${RES_BADGE[q.resultado]||'badge-purple'}">${RES_LABELS[q.resultado]||q.resultado}</span>
+        <span class="badge ${DIF_BADGE[q.dificuldade]||''}">${DIF_LABELS[q.dificuldade]||''}</span>
+        ${q.banca?`<span class="badge" style="background:#f3f4f6;color:#374151">${q.banca}</span>`:''}
+        ${q.ano?`<span class="badge" style="background:#f3f4f6;color:#374151">${q.ano}</span>`:''}
+      </div>
+      <div class="q-footer">
+        <div>
+          <span class="q-date">${fmtDate(q.createdAt)}</span>
+          ${q.proximaRevisao?`<span style="font-size:11px;color:var(--indigo);margin-left:8px">Revisar: ${fmtDate(q.proximaRevisao)}</span>`:''}
+        </div>
+        <div class="q-actions">
+          <button class="q-action" onclick="openModal('${q.id}')" title="Ver detalhes">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button class="q-action" onclick="editarQuestao('${q.id}')" title="Editar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="q-action" onclick="confirmarDelete('${q.id}')" title="Excluir" style="color:var(--red)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>`
+}
+
+async function toggleFav(id) {
+  const q = DB.questoes().find(x=>x.id===id)
+  if(!q) return
+  await dbOp(() => DB.updateQuestao(id, {favoritada: !q.favoritada}))
+  toast(q.favoritada ? 'Removida dos favoritos' : 'Adicionada aos favoritos')
+  renderCaderno(); renderFavoritas()
+}
+
+// ─── DELETE ───────────────────────────────────────────────────────────────────
+let deleteTargetId = null
+function confirmarDelete(id) { deleteTargetId=id; document.getElementById('confirm-overlay').classList.add('show'); }
+function closeConfirm() { document.getElementById('confirm-overlay').classList.remove('show'); deleteTargetId=null; }
+document.getElementById('confirm-ok').onclick = async () => {
+  if(deleteTargetId) {
+    await dbOp(() => DB.deleteQuestao(deleteTargetId), 'Questão removida')
+    closeConfirm(); renderCaderno(); renderDashboard(); renderFavoritas()
+  }
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function openModal(id) {
+  const q = DB.questoes().find(x=>x.id===id)
+  if(!q) return
+  const cor = discCor(q.disciplina||'')
+  const alts = ['A','B','C','D','E'].map(l => {
+    const t = q[`alt${l}`]
+    if(!t) return ''
+    const isCorr = q.respostaCorreta===l, isMinha = q.minhaResposta===l
+    const cls = isCorr?'correta':isMinha?'errada':''
+    return `<div class="alt-item ${cls}"><span style="font-weight:700;flex-shrink:0;color:${isCorr?'var(--green-text)':isMinha?'var(--red-text)':'var(--text2)'}">${l})</span>${t}</div>`
+  }).join('')
+
+  const secaoRespostas = q.tipo === 'certo_errado'
+    ? `<div style="display:flex;gap:16px;margin-bottom:14px;padding:12px;background:var(--bg);border-radius:8px">
+        <div><span style="font-size:11px;color:var(--text2);display:block;margin-bottom:4px">Afirmativa correta</span>
+          <span class="badge ${q.respostaCorreta==='Certo'?'badge-green':'badge-red'}" style="font-size:13px;padding:4px 12px">${q.respostaCorreta||'—'}</span></div>
+        <div><span style="font-size:11px;color:var(--text2);display:block;margin-bottom:4px">Minha resposta</span>
+          <span class="badge ${q.minhaResposta==='Certo'?'badge-green':'badge-red'}" style="font-size:13px;padding:4px 12px">${q.minhaResposta||'—'}</span></div>
+       </div>`
+    : alts ? `<div style="margin-bottom:12px">${alts}</div>` : ''
+  document.getElementById('modal-title').textContent = `${q.disciplina||''} ${q.assunto?'· '+q.assunto:''}`
+  document.getElementById('modal-body').innerHTML = `
+    <div style="margin-bottom:12px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <span class="badge ${RES_BADGE[q.resultado]||''}">${RES_LABELS[q.resultado]||''}</span>
+        <span class="badge ${DIF_BADGE[q.dificuldade]||''}">${DIF_LABELS[q.dificuldade]||''}</span>
+        ${q.tipo==='certo_errado'?'<span class="badge badge-purple">Certo/Errado</span>':''}
+        ${q.banca?`<span class="badge" style="background:#f3f4f6;color:#374151">${q.banca} ${q.ano||''}</span>`:''}
+      </div>
+      <p style="font-size:13px;line-height:1.7;color:var(--text)">${q.enunciado}</p>
+    </div>
+    ${secaoRespostas}
+    ${q.anotacoes?`<div style="background:var(--amber-light);border-radius:8px;padding:10px 12px;margin-bottom:10px"><p style="font-size:11px;font-weight:700;color:var(--amber-text);margin-bottom:6px">Minhas anotações</p><div style="font-size:13px;color:#78350f">${q.anotacoes}</div></div>`:''}
+    ${q.explicacao?`<div style="background:var(--blue-light);border-radius:8px;padding:10px 12px"><p style="font-size:11px;font-weight:700;color:var(--blue-text);margin-bottom:6px">Explicação</p><div style="font-size:13px;color:var(--blue-text)">${q.explicacao}</div></div>`:''}
+  `
+  document.getElementById('modal-overlay').classList.add('show')
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+document.getElementById('modal-overlay').addEventListener('click', e => { if(e.target===document.getElementById('modal-overlay'))closeModal(); })
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const qs = DB.questoes()
+  const total = qs.length
+  const acertos = qs.filter(q=>q.resultado==='acertei').length
+  const erros = qs.filter(q=>q.resultado==='errei').length
+  const pct = total>0?Math.round(acertos/total*100):0
+  const revisar = qs.filter(q=>q.proximaRevisao&&q.proximaRevisao<=today()&&['errei','chutei','duvida'].includes(q.resultado)).length
+
+  // Streak
+  const revs = DB.revisoes()
+  const datas = [...new Set(revs.map(r=>r.data))].sort().reverse()
+  let streak=0; const ch=new Date()
+  for(const d of datas){if(d===ch.toISOString().slice(0,10)){streak++;ch.setDate(ch.getDate()-1)}else break}
+
+  document.getElementById('dash-frase').textContent = FRASES[new Date().getDay()%FRASES.length]
+
+  document.getElementById('dash-metrics').innerHTML = `
+    <div class="metric"><div class="metric-icon" style="background:var(--indigo-light)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><div class="metric-val">${total}</div><div class="metric-lbl">Questões</div></div>
+    <div class="metric"><div class="metric-icon" style="background:var(--green-light)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div><div class="metric-val">${pct}%</div><div class="metric-lbl">Taxa de acerto</div></div>
+    <div class="metric" style="cursor:pointer" onclick="showPage('revisar',document.querySelector('[onclick*=revisar]'))"><div class="metric-icon" style="background:var(--amber-light)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.29"/></svg></div><div class="metric-val" style="color:${revisar>0?'#d97706':'inherit'}">${revisar}</div><div class="metric-lbl">Revisar hoje</div></div>
+    <div class="metric"><div class="metric-icon" style="background:#fff7ed"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div><div class="metric-val">${streak}d</div><div class="metric-lbl">Dias seguidos</div></div>
+  `
+
+  if(revisar>0) {
+    document.getElementById('dash-alert').innerHTML = `<div class="alert alert-warn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><div class="alert-text">Você tem <strong>${revisar} questão(ões)</strong> para revisar hoje! <a href="#" onclick="showPage('revisar',document.querySelector('[onclick*=revisar]'));return false" style="color:var(--amber-text);font-weight:600">Revisar agora →</a></div></div>`
+  } else {
+    document.getElementById('dash-alert').innerHTML = ''
+  }
+
+  // Gráfico de barras por disciplina
+  const discMap = {}
+  qs.forEach(q => {
+    const d = q.disciplina||'Sem disciplina'
+    if(!discMap[d]) discMap[d]={total:0,acertos:0}
+    discMap[d].total++
+    if(q.resultado==='acertei') discMap[d].acertos++
+  })
+  const sorted = Object.entries(discMap).sort((a,b)=>b[1].total-a[1].total).slice(0,6)
+  if(sorted.length===0) { document.getElementById('dash-chart').innerHTML = '<p style="color:var(--text2);font-size:13px">Nenhuma questão cadastrada ainda.</p>'; }
+  else {
+    document.getElementById('dash-chart').innerHTML = sorted.map(([nome,d])=>{
+      const p = d.total>0?Math.round(d.acertos/d.total*100):0
+      const cor = p>=70?'#22c55e':p>=50?'#f59e0b':'#ef4444'
+      return `<div class="bar-row"><span class="bar-label" title="${nome}">${nome}</span><div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${cor}"></div></div><span class="bar-pct" style="color:${cor}">${p}%</span></div>`
+    }).join('')
+  }
+
+  // Últimas questões
+  const ultimas = qs.slice(0,5)
+  if(ultimas.length===0) {
+    document.getElementById('dash-recentes').innerHTML = `<div class="empty"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><div class="empty-title">Nenhuma questão ainda</div><div class="empty-sub">Cadastre sua primeira questão!</div><button class="btn btn-primary" onclick="showPage('nova',document.querySelector('[onclick*=nova]'))">Nova questão</button></div>`
+  } else {
+    document.getElementById('dash-recentes').innerHTML = ultimas.map(q => {
+      const cor = discCor(q.disciplina||'')
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="openModal('${q.id}')">
+        <div style="width:8px;height:8px;border-radius:50%;background:${cor};flex-shrink:0"></div>
+        <div style="flex:1;min-width:0"><div style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${q.enunciado}</div><div style="font-size:11px;color:var(--text2)">${q.disciplina||''} · ${fmtDate(q.createdAt)}</div></div>
+        <span class="badge ${RES_BADGE[q.resultado]||''}">${RES_LABELS[q.resultado]||''}</span>
+      </div>`
+    }).join('')
+  }
+}
+
+// ─── CADERNO ──────────────────────────────────────────────────────────────────
+function renderCaderno() {
+  let qs = DB.questoes()
+  const busca = document.getElementById('busca-input')?.value.toLowerCase()||''
+  const disc = document.getElementById('filtro-disc')?.value||''
+  const res = document.getElementById('filtro-resultado')?.value||''
+  const dif = document.getElementById('filtro-dif')?.value||''
+
+  // Atualizar filtro de disciplinas
+  const discs = [...new Set(DB.questoes().map(q=>q.disciplina).filter(Boolean))]
+  const filtroDisc = document.getElementById('filtro-disc')
+  const curVal = filtroDisc.value
+  filtroDisc.innerHTML = '<option value="">Todas disciplinas</option>' + discs.map(d=>`<option value="${d}" ${d===curVal?'selected':''}>${d}</option>`).join('')
+
+  if(busca) qs = qs.filter(q=>(q.enunciado+' '+(q.anotacoes||'')).toLowerCase().includes(busca))
+  if(disc) qs = qs.filter(q=>q.disciplina===disc)
+  if(res) qs = qs.filter(q=>q.resultado===res)
+  if(dif) qs = qs.filter(q=>q.dificuldade===dif)
+
+  document.getElementById('caderno-count').textContent = `${qs.length} questão(ões) encontrada(s)`
+
+  if(qs.length===0) {
+    document.getElementById('caderno-list').innerHTML = `<div class="empty"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><div class="empty-title">Nenhuma questão encontrada</div><div class="empty-sub">Tente outros filtros ou adicione novas questões.</div></div>`
+  } else {
+    document.getElementById('caderno-list').innerHTML = qs.map(questaoCardHTML).join('')
+  }
+}
+
+// ─── REVISAR ──────────────────────────────────────────────────────────────────
+let revisaoQueue = [], revisaoIdx = 0, revisaoRevelada = false
+
+function renderRevisar() {
+  const fila = DB.questoes().filter(q=>q.proximaRevisao&&q.proximaRevisao<=today()&&['errei','chutei','duvida'].includes(q.resultado))
+    .sort((a,b)=>a.proximaRevisao.localeCompare(b.proximaRevisao))
+  revisaoQueue = fila
+  revisaoIdx = 0
+  revisaoRevelada = false
+  renderCartaoRevisao()
+}
+
+function renderCartaoRevisao() {
+  const el = document.getElementById('revisar-content')
+  if(revisaoQueue.length===0) {
+    el.innerHTML = `<div class="empty" style="padding-top:80px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="20 6 9 17 4 12"/></svg><div class="empty-title">Tudo em dia!</div><div class="empty-sub">Não há questões para revisar hoje. Volte amanhã!</div><button class="btn btn-primary" onclick="showPage('dashboard',document.querySelector('[onclick*=dashboard]'))">Ir ao dashboard</button></div>`
+    return
+  }
+  if(revisaoIdx>=revisaoQueue.length) {
+    el.innerHTML = `<div class="empty" style="padding-top:60px"><div style="font-size:48px;margin-bottom:16px">🎉</div><div class="empty-title">Revisão concluída!</div><div class="empty-sub">Você revisou ${revisaoQueue.length} questão(ões) hoje.</div><div style="display:flex;gap:10px;justify-content:center;margin-top:4px"><button class="btn btn-primary" onclick="showPage('dashboard',document.querySelector('[onclick*=dashboard]'))">Dashboard</button><button class="btn btn-outline" onclick="renderRevisar()">Revisar novamente</button></div></div>`
+    return
+  }
+  const q = revisaoQueue[revisaoIdx]
+  const pct = Math.round(revisaoIdx/revisaoQueue.length*100)
+  const cor = discCor(q.disciplina||'')
+  const alts = ['A','B','C','D','E'].map(l => {
+    const t = q[`alt${l}`]
+    if(!t) return ''
+    const isCorr = revisaoRevelada && q.respostaCorreta===l
+    const isMinha = revisaoRevelada && q.minhaResposta===l && q.minhaResposta!==q.respostaCorreta
+    return `<div class="alt-item ${isCorr?'correta':isMinha?'errada':''}" style="${!revisaoRevelada?'cursor:default':''}">
+      <span style="font-weight:700;flex-shrink:0;color:${isCorr?'var(--green-text)':isMinha?'var(--red-text)':'var(--text2)'}">${l})</span>${t}
+    </div>`
+  }).join('')
+
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div><div class="page-title">Revisar hoje</div><div class="page-sub">Questão ${revisaoIdx+1} de ${revisaoQueue.length}</div></div>
+      <span style="font-size:14px;font-weight:700;color:var(--indigo)">${pct}%</span>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    <div class="card">
+      <div style="height:3px;background:${cor}"></div>
+      <div class="card-body">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          <span class="q-disc" style="background:${cor}">${q.disciplina||''}</span>
+          ${q.assunto?`<span style="font-size:11px;color:var(--text2)">${q.assunto}</span>`:''}
+          <span class="badge ${RES_BADGE[q.resultado]||''}" style="margin-left:auto">${RES_LABELS[q.resultado]||''} originalmente</span>
+        </div>
+        <p style="font-size:14px;line-height:1.7;margin-bottom:14px">${q.enunciado}</p>
+        ${alts?`<div style="margin-bottom:14px">${alts}</div>`:''}
+        ${revisaoRevelada&&q.anotacoes?`<div style="background:var(--amber-light);border-radius:8px;padding:10px 12px;margin-bottom:10px"><p style="font-size:11px;font-weight:700;color:var(--amber-text);margin-bottom:4px">Anotação</p><p style="font-size:12px;color:#78350f">${q.anotacoes}</p></div>`:''}
+        ${!revisaoRevelada
+          ? `<button class="btn btn-primary" style="width:100%" onclick="revelarResposta()">Ver resposta correta →</button>`
+          : `<div><p style="text-align:center;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px">Como você foi nessa questão?</p>
+             <div class="rev-btns">
+               <button class="rev-btn rev-btn-green" onclick="registrarRevisao('aprendi')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Aprendi</button>
+               <button class="rev-btn rev-btn-amber" onclick="registrarRevisao('ainda_duvido')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Ainda duvido</button>
+               <button class="rev-btn rev-btn-red" onclick="registrarRevisao('continuo_errando')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>Continuo errando</button>
+             </div></div>`
+        }
+      </div>
+    </div>
+  `
+}
+
+function revelarResposta() { revisaoRevelada=true; renderCartaoRevisao(); }
+
+async function registrarRevisao(desempenho) {
+  const q = revisaoQueue[revisaoIdx]
+  await dbOp(() => DB.addRevisao({id:uid(), questaoId:q.id, data:today(), desempenho}))
+  const novaProxima = proximaRevisao(q.totalRevisoes+1, desempenho)
+  await dbOp(() => DB.updateQuestao(q.id, {
+    totalRevisoes: q.totalRevisoes+1,
+    proximaRevisao: desempenho!=='aprendi'||q.totalRevisoes<3 ? novaProxima : null
+  }))
+  revisaoIdx++
+  revisaoRevelada = false
+  renderCartaoRevisao()
+}
+
+// ─── STATS ────────────────────────────────────────────────────────────────────
+function renderStats() {
+  const qs = DB.questoes()
+  const total = qs.length
+  const acertos = qs.filter(q=>q.resultado==='acertei').length
+  const erros = qs.filter(q=>q.resultado==='errei').length
+  const chutes = qs.filter(q=>q.resultado==='chutei').length
+  const duvidas = qs.filter(q=>q.resultado==='duvida').length
+  const pct = total>0?Math.round(acertos/total*100):0
+  const revisar = qs.filter(q=>q.proximaRevisao&&q.proximaRevisao<=today()&&['errei','chutei','duvida'].includes(q.resultado)).length
+  const revs = DB.revisoes()
+  const datas=[...new Set(revs.map(r=>r.data))].sort().reverse()
+  let streak=0;const ch=new Date()
+  for(const d of datas){if(d===ch.toISOString().slice(0,10)){streak++;ch.setDate(ch.getDate()-1)}else break}
+
+  document.getElementById('stats-metrics').innerHTML = `
+    <div class="metric"><div class="metric-val">${total}</div><div class="metric-lbl">Total estudado</div></div>
+    <div class="metric"><div class="metric-val">${pct}%</div><div class="metric-lbl">Taxa de acerto</div></div>
+    <div class="metric"><div class="metric-val">${revisar}</div><div class="metric-lbl">Pendentes revisão</div></div>
+    <div class="metric"><div class="metric-val">${streak}d</div><div class="metric-lbl">Dias seguidos</div></div>
+  `
+  document.getElementById('stats-resultados').innerHTML = `
+    <div class="grid-4" style="margin:0">
+      <div style="text-align:center"><div style="font-size:24px;font-weight:700;color:var(--green-text)">${acertos}</div><div style="font-size:11px;color:var(--text2)">Acertei</div></div>
+      <div style="text-align:center"><div style="font-size:24px;font-weight:700;color:var(--red-text)">${erros}</div><div style="font-size:11px;color:var(--text2)">Errei</div></div>
+      <div style="text-align:center"><div style="font-size:24px;font-weight:700;color:var(--amber-text)">${chutes}</div><div style="font-size:11px;color:var(--text2)">Chutei</div></div>
+      <div style="text-align:center"><div style="font-size:24px;font-weight:700;color:var(--blue-text)">${duvidas}</div><div style="font-size:11px;color:var(--text2)">Dúvida</div></div>
+    </div>
+  `
+  const discMap = {}
+  qs.forEach(q => {
+    const d = q.disciplina||'Sem disciplina'
+    if(!discMap[d]) discMap[d]={total:0,acertos:0,erros:0}
+    discMap[d].total++
+    if(q.resultado==='acertei') discMap[d].acertos++
+    if(q.resultado==='errei') discMap[d].erros++
+  })
+  const sorted = Object.entries(discMap).sort((a,b)=>b[1].total-a[1].total)
+  document.getElementById('stats-disciplinas').innerHTML = sorted.map(([nome,d],i)=>{
+    const p = d.total>0?Math.round(d.acertos/d.total*100):0
+    const cor = p>=70?'var(--green)':p>=50?'var(--amber)':'var(--red)'
+    const pclr = p>=70?'var(--green-text)':p>=50?'var(--amber-text)':'var(--red-text)'
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span><span style="color:var(--text3);margin-right:6px">#${i+1}</span>${nome}</span>
+        <div style="display:flex;gap:10px;color:var(--text2)">${d.total}q <span style="font-weight:700;color:${pclr}">${p}%</span></div>
+      </div>
+      <div class="bar-track" style="height:6px"><div class="bar-fill" style="width:${p}%;background:${cor}"></div></div>
+    </div>`
+  }).join('')||'<p style="color:var(--text2);font-size:13px">Nenhuma questão ainda.</p>'
+}
+
+// ─── RAIO-X ───────────────────────────────────────────────────────────────────
+function renderRaioX() {
+  const qs = DB.questoes()
+  const total = qs.length
+  const acertos = qs.filter(q=>q.resultado==='acertei').length
+  const pct = total>0?Math.round(acertos/total*100):0
+
+  const nivel = pct>=80?{emoji:'🏆',label:'Excelente',cls:'background:#dcfce7;border:1px solid #86efac',cor:'var(--green-text)'}
+    :pct>=60?{emoji:'📈',label:'Bom',cls:'background:var(--amber-light);border:1px solid #fde68a',cor:'var(--amber-text)'}
+    :{emoji:'⚠️',label:'Precisa melhorar',cls:'background:var(--red-light);border:1px solid #fecaca',cor:'var(--red-text)'}
+
+  // Assuntos fracos
+  const assuntoMap = {}
+  qs.forEach(q=>{
+    if(!q.assunto) return
+    const k = q.disciplina+'::'+q.assunto
+    if(!assuntoMap[k]) assuntoMap[k]={assunto:q.assunto,disciplina:q.disciplina,total:0,erros:0}
+    assuntoMap[k].total++
+    if(['errei','chutei'].includes(q.resultado)) assuntoMap[k].erros++
+  })
+  const fracos = Object.values(assuntoMap).filter(a=>a.total>=3&&a.erros/a.total>0.4)
+    .map(a=>({...a,pct:Math.round(a.erros/a.total*100)})).sort((a,b)=>b.pct-a.pct).slice(0,5)
+
+  // Disc fortes/fracas
+  const discMap = {}
+  qs.forEach(q=>{
+    const d=q.disciplina||'Sem disciplina'
+    if(!discMap[d]) discMap[d]={total:0,acertos:0}
+    discMap[d].total++
+    if(q.resultado==='acertei') discMap[d].acertos++
+  })
+  const discList = Object.entries(discMap).filter(([,d])=>d.total>=3)
+    .map(([nome,d])=>({nome,pct:Math.round(d.acertos/d.total*100),total:d.total}))
+  const fortes = [...discList].sort((a,b)=>b.pct-a.pct).slice(0,3)
+  const fracas = [...discList].sort((a,b)=>a.pct-b.pct).slice(0,3)
+
+  const revisar = qs.filter(q=>q.proximaRevisao&&q.proximaRevisao<=today()&&['errei','chutei','duvida'].includes(q.resultado)).length
+
+  document.getElementById('raiox-content').innerHTML = `
+    <div class="nivel-card" style="${nivel.cls}">
+      <span class="nivel-emoji">${nivel.emoji}</span>
+      <div><div class="nivel-label">Seu nível geral</div><div class="nivel-val" style="color:${nivel.cor}">${nivel.label}</div><div class="nivel-desc">${pct}% de acertos em ${total} questões</div></div>
+    </div>
+
+    ${fracos.length>0?`<div class="card"><div class="card-header"><div class="card-header-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Alertas de estudo</div></div><div class="card-body" style="padding:10px 14px">${fracos.map(a=>`<div class="alert alert-danger" style="margin-bottom:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><div class="alert-text"><strong>Você está errando muito em ${a.assunto}</strong><br>${a.disciplina} · ${a.pct}% de erro em ${a.total} questões</div></div>`).join('')}</div></div>`:''}
+
+    <div class="grid-2">
+      <div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-header-left" style="color:var(--green-text)">✓ Pontos fortes</div></div><div class="card-body">${fortes.length?fortes.map(d=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border)">${d.nome}<span style="font-weight:700;color:var(--green-text)">${d.pct}%</span></div>`).join(''):'<p style="font-size:12px;color:var(--text2)">Adicione mais questões.</p>'}</div></div>
+      <div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-header-left" style="color:var(--red-text)">↓ Pontos fracos</div></div><div class="card-body">${fracas.length?fracas.map(d=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border)">${d.nome}<span style="font-weight:700;color:var(--red-text)">${d.pct}%</span></div>`).join(''):'<p style="font-size:12px;color:var(--text2)">Adicione mais questões.</p>'}</div></div>
+    </div>
+
+    <div class="card" style="margin-top:14px"><div class="card-header"><div class="card-header-left">💡 Sugestões</div></div><div class="card-body">
+      ${revisar>0?`<div class="sugestao" style="background:var(--amber-light)"><span class="sugestao-emoji">🔄</span><p class="sugestao-text">Você tem <strong>${revisar}</strong> questão(ões) para revisar hoje. Comece pelas revisões antes de estudar conteúdo novo.</p></div>`:''}
+      ${fracos.length>0?`<div class="sugestao" style="background:var(--red-light)"><span class="sugestao-emoji">📚</span><p class="sugestao-text">Foque em <strong>${fracos[0].assunto}</strong> — ${fracos[0].pct}% de erro. Revise este assunto com prioridade.</p></div>`:''}
+      ${fortes.length>0?`<div class="sugestao" style="background:var(--green-light)"><span class="sugestao-emoji">🎯</span><p class="sugestao-text">Continue praticando <strong>${fortes[0].nome}</strong>, seu ponto forte com ${fortes[0].pct}% de acerto.</p></div>`:''}
+      ${total===0?`<div class="sugestao" style="background:var(--indigo-light)"><span class="sugestao-emoji">🚀</span><p class="sugestao-text">Comece cadastrando suas primeiras questões para ver a análise completa aqui.</p></div>`:''}
+    </div></div>
+  `
+}
+
+// ─── FAVORITAS ────────────────────────────────────────────────────────────────
+function renderFavoritas() {
+  const qs = DB.questoes().filter(q=>q.favoritada)
+  document.getElementById('fav-count').textContent = `${qs.length} questão(ões) favoritada(s)`
+  if(qs.length===0) {
+    document.getElementById('favoritas-list').innerHTML = `<div class="empty"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><div class="empty-title">Nenhuma favorita ainda</div><div class="empty-sub">Clique na estrela em qualquer questão para adicionar aqui.</div></div>`
+  } else {
+    document.getElementById('favoritas-list').innerHTML = qs.map(questaoCardHTML).join('')
+  }
+}
+
+// ─── BACKUP E EXPORTAÇÃO ──────────────────────────────────────────────────────
+
+// helpers
+function baixar(blob, nome) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url; a.download = nome; a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+const RES_LABELS_EXP = {acertei:'✓ Acertei', errei:'✗ Errei', chutei:'~ Chutei', duvida:'? Dúvida'}
+const DIF_LABELS_EXP = {facil:'Fácil', media:'Média', dificil:'Difícil'}
+
+// ── JSON ──────────────────────────────────────────────────────────────────────
+function exportarJSON() {
+  const dados = DB.get()
+  if(!dados.questoes.length) { toast('Nenhuma questão para exportar','error'); return }
+  const blob = new Blob([JSON.stringify({versao:'1.0', exportado: new Date().toISOString(), ...dados}, null, 2)], {type:'application/json'})
+  baixar(blob, `caderno-erros-backup-${today()}.json`)
+  toast(`Backup de ${dados.questoes.length} questões exportado!`)
+}
+
+// ── PDF (nova janela formatada) ───────────────────────────────────────────────
+function exportarPDF() {
+  const qs = DB.questoes()
+  if(!qs.length) { toast('Nenhuma questão para exportar','error'); return }
+  const grupos = {}
+  qs.forEach(q => { const d = q.disciplina||'Sem disciplina'; if(!grupos[d]) grupos[d]=[]; grupos[d].push(q) })
+  const total = qs.length
+  const acertos = qs.filter(q=>q.resultado==='acertei').length
+  const erros = qs.filter(q=>q.resultado==='errei').length
+  const pct = Math.round(acertos/total*100)
+  const discs = Object.keys(grupos).length
+  const dataAtual = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})
+
+  let sumario = ''
+  Object.entries(grupos).forEach(([disc,qs2]) => {
+    const ac = qs2.filter(q=>q.resultado==='acertei').length
+    const p = Math.round(ac/qs2.length*100)
+    const cor = p>=70?'#166534':p>=50?'#d97706':'#991b1b'
+    const bg  = p>=70?'#dcfce7':p>=50?'#fef3c7':'#fee2e2'
+    sumario += '<tr><td class="s-disc">'+disc+'</td><td class="s-n">'+qs2.length+'</td><td class="s-n" style="color:#166534">'+ac+'</td><td class="s-n" style="color:#991b1b">'+(qs2.length-ac)+'</td><td class="s-n"><span style="background:'+bg+';color:'+cor+';padding:2px 10px;border-radius:99px;font-weight:700">'+p+'%</span></td></tr>'
+  })
+
+  let corpo = ''
+  Object.entries(grupos).forEach(([disc,questoes]) => {
+    const ac = questoes.filter(q=>q.resultado==='acertei').length
+    const p  = Math.round(ac/questoes.length*100)
+    const barC = p>=70?'#22c55e':p>=50?'#f59e0b':'#ef4444'
+    corpo += '<div class="sec-header"><div class="sec-titulo">'+disc+'</div><div class="sec-info">'+questoes.length+' questoes</div><div class="sec-bar-wrap"><div class="sec-bar" style="width:'+p+'%;background:'+barC+'"></div></div><div class="sec-pct" style="color:'+barC+'">'+p+'%</div></div>'
+    questoes.forEach((q, i) => {
+      const corRes = {acertei:'#166534',errei:'#991b1b',chutei:'#92400e',duvida:'#1e40af'}[q.resultado]||'#374151'
+      const bgRes  = {acertei:'#dcfce7',errei:'#fee2e2',chutei:'#fef3c7',duvida:'#dbeafe'}[q.resultado]||'#f3f4f6'
+      const iconRes= {acertei:'',errei:'',chutei:'~',duvida:'?'}[q.resultado]||''
+      const labelRes={acertei:'Acertei',errei:'Errei',chutei:'Chutei',duvida:'Duvida'}[q.resultado]||''
+      const difLabel={facil:'Facil',media:'Media',dificil:'Dificil'}[q.dificuldade]||''
+      const difCor  ={facil:'#166534',media:'#d97706',dificil:'#991b1b'}[q.dificuldade]||'#374151'
+      const difBg   ={facil:'#dcfce7',media:'#fef3c7',dificil:'#fee2e2'}[q.dificuldade]||'#f3f4f6'
+      const alts = ['A','B','C','D','E'].map(l => {
+        const t = q['alt'+l]; if(!t) return ''
+        const isCorr = q.respostaCorreta===l, isMinha = q.minhaResposta===l && !isCorr
+        const bg2 = isCorr?'#dcfce7':isMinha?'#fee2e2':'transparent'
+        const bord= isCorr?'#86efac':isMinha?'#fca5a5':'#e5e7eb'
+        const cor2= isCorr?'#166534':isMinha?'#991b1b':'#374151'
+        const icon= isCorr?' (Correta)':isMinha?' (Sua resp.)':''
+        return '<div style="display:flex;gap:6px;padding:5px 8px;margin-bottom:3px;background:'+bg2+';border:1px solid '+bord+';border-radius:5px;font-size:10.5px;color:'+cor2+'"><span style="font-weight:700;min-width:16px">'+l+')</span><span>'+t+'</span><span style="margin-left:auto;font-size:9px;font-weight:700">'+icon+'</span></div>'
+      }).join('')
+      const anotTxt = (q.anotacoes||'').replace(/<[^>]*>/g,' ').trim()
+      const explTxt = (q.explicacao||'').replace(/<[^>]*>/g,' ').trim()
+      const anotHtml = anotTxt ? '<div class="box-anot"><div class="box-label">Anotacoes</div><div class="box-body">'+q.anotacoes+'</div></div>' : ''
+      const explHtml = explTxt ? '<div class="box-expl"><div class="box-label">Explicacao</div><div class="box-body">'+q.explicacao+'</div></div>' : ''
+      corpo += '<div class="questao"><div class="q-top"><span class="q-num">'+(i+1)+'</span><span class="q-info">'+[q.banca,q.ano,q.concurso].filter(Boolean).join(' · ')+'</span><span class="q-res" style="background:'+bgRes+';color:'+corRes+'">'+iconRes+' '+labelRes+'</span><span class="q-dif" style="background:'+difBg+';color:'+difCor+'">'+difLabel+'</span>'+(q.totalRevisoes>0?'<span class="q-rev">'+q.totalRevisoes+'a rev.</span>':'')+'</div><div class="q-enunc">'+(q.tipo==='certo_errado'?'[CERTO/ERRADO] ':'')+q.enunciado+'</div>'+(q.tipo==='certo_errado'?'<div class="q-ce"><span>Afirmativa: <strong style="color:'+corRes+'">'+( q.respostaCorreta||'--')+'</strong></span> | <span>Minha resp.: <strong>'+( q.minhaResposta||'--')+'</strong></span></div>':(alts?'<div class="q-alts">'+alts+'</div>':''))+anotHtml+explHtml+'</div>'
+    })
+  })
+
+  const css = `@page{margin:18mm 15mm;size:A4}*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',Arial,sans-serif;font-size:11px;color:#1f2937;background:#fff;line-height:1.5}.capa{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:white;page-break-after:always}.capa-topo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 40px 40px;text-align:center}.capa-icone{font-size:56px;margin-bottom:20px}.capa-titulo{font-size:34px;font-weight:800;margin-bottom:8px}.capa-sub{font-size:14px;opacity:.85;margin-bottom:40px}.capa-cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}.capa-card{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:16px 24px;text-align:center;min-width:100px}.capa-card-num{font-size:28px;font-weight:800;display:block}.capa-card-lbl{font-size:10px;opacity:.8;margin-top:2px}.pct-wrap{margin:28px auto 0;width:240px}.pct-lbl{font-size:11px;opacity:.8;margin-bottom:6px;text-align:center}.pct-bg{height:8px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden}.pct-fill{height:100%;background:#fff;border-radius:99px}.capa-footer{background:rgba(0,0,0,.2);padding:12px 40px;font-size:10px;opacity:.7;display:flex;justify-content:space-between}.sumario{page-break-after:always;padding:28px 0}.sec-title{font-size:18px;font-weight:800;color:#4f46e5;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid #e5e7eb}.sum-table{width:100%;border-collapse:collapse}.sum-table thead tr{background:#4f46e5;color:white}.sum-table thead th{padding:8px 12px;text-align:left;font-size:10.5px;font-weight:600}.sum-table thead th:not(:first-child){text-align:center}.s-disc{padding:7px 12px;font-weight:600;font-size:10.5px}.s-n{padding:7px 12px;text-align:center;font-size:10.5px}.sum-table tbody tr:nth-child(even){background:#f9fafb}.sum-table tbody tr td{border-bottom:1px solid #e5e7eb}.sec-header{display:flex;align-items:center;gap:10px;background:#f8f7ff;border:1px solid #ddd6fe;border-radius:10px;padding:9px 13px;margin:20px 0 8px;page-break-after:avoid}.sec-titulo{font-weight:700;font-size:12.5px;color:#4f46e5;flex:1}.sec-info{font-size:9.5px;color:#7c3aed;white-space:nowrap}.sec-bar-wrap{width:70px;height:5px;background:#e5e7eb;border-radius:99px;overflow:hidden;flex-shrink:0}.sec-bar{height:100%;border-radius:99px}.sec-pct{font-size:11.5px;font-weight:700;width:30px;text-align:right;flex-shrink:0}.questao{border:1px solid #e5e7eb;border-left:3px solid #4f46e5;border-radius:0 8px 8px 0;padding:11px 13px;margin-bottom:9px;page-break-inside:avoid}.q-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:7px}.q-num{width:20px;height:20px;background:#4f46e5;color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:700;flex-shrink:0}.q-info{font-size:9px;color:#6b7280;flex:1;min-width:0}.q-res{padding:2px 7px;border-radius:99px;font-size:9px;font-weight:700;flex-shrink:0}.q-dif{padding:2px 7px;border-radius:99px;font-size:9px;font-weight:600;flex-shrink:0}.q-rev{padding:2px 6px;border-radius:99px;font-size:8.5px;background:#ede9fe;color:#5b21b6;flex-shrink:0}.q-enunc{font-size:10.5px;line-height:1.65;color:#111827;margin-bottom:7px}.q-alts{margin-bottom:7px}.q-ce{font-size:10.5px;padding:5px 9px;background:#f9fafb;border-radius:5px;margin-bottom:7px}.box-anot,.box-expl{border-radius:6px;padding:7px 10px;margin-top:5px;font-size:10px;page-break-inside:avoid}.box-anot{background:#fffbeb;border-left:3px solid #f59e0b}.box-expl{background:#eff6ff;border-left:3px solid #3b82f6}.box-label{font-weight:700;font-size:9px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;color:#92400e}.box-expl .box-label{color:#1e40af}.box-body{line-height:1.65;color:#374151}.box-body h3{font-size:10.5px;font-weight:700;margin:3px 0 2px}.box-body ul,.box-body ol{padding-left:14px;margin:2px 0}.box-body img{max-width:100%;border-radius:4px;margin:3px 0;display:block}`
+
+  const html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Caderno de Erros</title><style>'+css+'</style></head><body><div class="capa"><div class="capa-topo"><div class="capa-icone">📚</div><div class="capa-titulo">Meu Caderno de Erros</div><div class="capa-sub">Relatorio de Estudos · Concursos Publicos</div><div class="capa-cards"><div class="capa-card"><span class="capa-card-num">'+total+'</span><div class="capa-card-lbl">Questoes</div></div><div class="capa-card"><span class="capa-card-num">'+pct+'%</span><div class="capa-card-lbl">Acertos</div></div><div class="capa-card"><span class="capa-card-num">'+acertos+'</span><div class="capa-card-lbl">Acertei</div></div><div class="capa-card"><span class="capa-card-num">'+erros+'</span><div class="capa-card-lbl">Errei</div></div><div class="capa-card"><span class="capa-card-num">'+discs+'</span><div class="capa-card-lbl">Disciplinas</div></div></div><div class="pct-wrap"><div class="pct-lbl">'+pct+'% de aproveitamento geral</div><div class="pct-bg"><div class="pct-fill" style="width:'+pct+'%"></div></div></div></div><div class="capa-footer"><span>Gerado em '+dataAtual+'</span><span>caderno-erros</span></div></div><div class="sumario"><div class="sec-title">Sumario por disciplina</div><table class="sum-table"><thead><tr><th>Disciplina</th><th>Total</th><th>Acertos</th><th>Erros</th><th>Aproveitamento</th></tr></thead><tbody>'+sumario+'</tbody></table></div>'+corpo+'</body></html>'
+
+  const janela = window.open('','_blank')
+  if(!janela) { toast('Permita pop-ups para gerar o PDF','error'); return }
+  janela.document.write(html)
+  janela.document.close()
+  janela.onload = () => setTimeout(() => janela.print(), 500)
+  toast('PDF aberto para impressão!')
+}
+
+function htmlParaWord(html) {
+  if(!html) return ''
+  return html
+    .replace(/<span[^>]*class="img-wrapper"[^>]*>([\s\S]*?)<\/span>/gi, (_, inner) => { const img = inner.match(/<img[^>]+>/i); return img ? img[0] : '' })
+    .replace(/<span[^>]*class="img-handle[^"]*"[^>]*>.*?<\/span>/gi, '')
+    .replace(/<span[^>]*class="img-delete-btn"[^>]*>.*?<\/span>/gi, '')
+    .replace(/<span[^>]*style="[^"]*color:\s*([^;"]+)[^"]*"[^>]*>([\s\S]*?)<\/span>/gi, '<font color="$1">$2</font>')
+    .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, '<p><strong>$1</strong></p>')
+    .replace(/<h4[^>]*>([\s\S]*?)<\/h4>/gi, '<p><strong>$1</strong></p>')
+    .replace(/<div[^>]*>/gi, '<p>').replace(/<\/div>/gi, '</p>')
+    .replace(/<(p|ul|ol|li|br|b|i|u|s|strong|em)[^>]*>/gi, '<$1>')
+    .replace(/(<p>\s*<\/p>){2,}/gi, '<p>&nbsp;</p>').trim()
+}
+
+function exportarWord() {
+  const qs = DB.questoes()
+  if(!qs.length) { toast('Nenhuma questao para exportar','error'); return }
+  const grupos = {}
+  qs.forEach(q => { const d = q.disciplina||'Sem disciplina'; if(!grupos[d]) grupos[d]=[]; grupos[d].push(q) })
+  const total = qs.length
+  const acertos = qs.filter(q=>q.resultado==='acertei').length
+  const pct = Math.round(acertos/total*100)
+  const dataAtual = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})
+
+  let corpo = ''
+  Object.entries(grupos).forEach(([disc, questoes]) => {
+    const ac = questoes.filter(q=>q.resultado==='acertei').length
+    const p  = Math.round(ac/questoes.length*100)
+    const corBar = p>=70?'#bbf7d0':p>=50?'#fde68a':'#fecaca'
+    corpo += '<h2 style="font-family:Calibri;font-size:13pt;font-weight:700;color:white;background:#4f46e5;padding:7pt 13pt;margin:18pt 0 9pt;page-break-after:avoid">'+disc+' <span style="font-size:9pt;font-weight:400;color:'+corBar+'">'+questoes.length+' questoes  '+p+'% acerto</span></h2>'
+    questoes.forEach((q, i) => {
+      const corRes = {acertei:'#166534',errei:'#991b1b',chutei:'#92400e',duvida:'#1e40af'}[q.resultado]||'#374151'
+      const bgRes  = {acertei:'#dcfce7',errei:'#fee2e2',chutei:'#fef3c7',duvida:'#dbeafe'}[q.resultado]||'#f3f4f6'
+      const labRes = {acertei:'Acertei',errei:'Errei',chutei:'Chutei',duvida:'Duvida'}[q.resultado]||''
+      const difLabel={facil:'Facil',media:'Media',dificil:'Dificil'}[q.dificuldade]||''
+      corpo += '<div style="font-family:Calibri;border:0.5pt solid #e5e7eb;border-left:3pt solid #4f46e5;padding:9pt 11pt;margin-bottom:7pt;page-break-inside:avoid">'
+      corpo += '<p style="margin:0 0 5pt;font-size:9pt;color:#6b7280"><strong style="color:#4f46e5;font-size:10pt">'+(i+1)+'.</strong> '+( q.banca||'')+' '+( q.ano?'- '+q.ano:'')+' <span style="background:'+bgRes+';color:'+corRes+';padding:1pt 6pt;border-weight:700"> '+labRes+'</span> <span style="color:#6b7280">'+difLabel+'</span></p>'
+      corpo += '<p style="font-size:11pt;line-height:1.65;margin:0 0 7pt;color:#111827">'+(q.tipo==='certo_errado'?'<em>[Certo/Errado]</em> ':'')+q.enunciado+'</p>'
+      if(q.tipo==='certo_errado') {
+        corpo += '<p style="font-size:10pt;background:#f9fafb;padding:4pt 7pt;margin-bottom:5pt">Afirmativa correta: <strong style="color:'+corRes+'">'+(q.respostaCorreta||'--')+'</strong> | Minha resposta: '+(q.minhaResposta||'--')+'</p>'
+      } else {
+        ;['A','B','C','D','E'].forEach(l => {
+          const t = q['alt'+l]; if(!t) return
+          const isCorr = q.respostaCorreta===l, isMinha = q.minhaResposta===l && !isCorr
+          const bg2 = isCorr?'#dcfce7':isMinha?'#fee2e2':'#f9fafb'
+          const cor2= isCorr?'#166534':isMinha?'#991b1b':'#374151'
+          corpo += '<p style="font-size:10pt;padding:3pt 7pt;margin-bottom:2pt;background:'+bg2+';color:'+cor2+'"><strong>'+l+')</strong> '+t+(isCorr?' ✓':isMinha?' ✗':'')+'</p>'
+        })
+      }
+      const anotTxt = (q.anotacoes||'').replace(/<[^>]*>/g,' ').trim()
+      const explTxt = (q.explicacao||'').replace(/<[^>]*>/g,' ').trim()
+      if(anotTxt) corpo += '<div style="background:#fffbeb;border-left:3pt solid #f59e0b;padding:5pt 8pt;margin-top:6pt;font-size:10pt;color:#78350f"><strong>Anotacoes:</strong><br>'+htmlParaWord(q.anotacoes)+'</div>'
+      if(explTxt) corpo += '<div style="background:#eff6ff;border-left:3pt solid #3b82f6;padding:5pt 8pt;margin-top:4pt;font-size:10pt;color:#1e40af"><strong>Explicacao:</strong><br>'+htmlParaWord(q.explicacao)+'</div>'
+      corpo += '</div>'
+    })
+  })
+
+  const html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial;font-size:11pt;color:#1f2937;margin:2.5cm 2cm}h1{font-size:22pt;color:#4f46e5;margin-bottom:4pt}h2{margin:0}p{margin:0 0 3pt;line-height:1.5}</style></head><body><div style="text-align:center;border-bottom:2pt solid #4f46e5;padding-bottom:18pt;margin-bottom:20pt"><h1>Meu Caderno de Erros</h1><p style="color:#6b7280;font-size:12pt;margin-top:4pt">Relatorio de Estudos - Concursos Publicos</p><p style="margin-top:10pt"><span style="background:#eef2ff;color:#4f46e5;padding:3pt 12pt;font-weight:700;margin:0 3pt">'+total+' questoes</span><span style="background:#dcfce7;color:#166534;padding:3pt 12pt;font-weight:700;margin:0 3pt">'+pct+'% acertos</span><span style="background:#f3f4f6;color:#374151;padding:3pt 12pt;font-weight:700;margin:0 3pt">'+Object.keys(grupos).length+' disciplinas</span></p><p style="color:#9ca3af;font-size:9pt;margin-top:8pt">Gerado em '+dataAtual+'</p></div>'+corpo+'</body></html>'
+
+  const blob = new Blob(['\ufeff'+html], {type:'application/msword'})
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href=url; a.download='caderno-erros-'+today()+'.doc'; a.click()
+  URL.revokeObjectURL(url)
+  toast('Documento Word exportado!')
+}
+
+function exportarExcel() {
+  const qs = DB.questoes()
+  if(!qs.length) { toast('Nenhuma questao para exportar','error'); return }
+  const grupos = {}
+  qs.forEach(q => { const d = q.disciplina||'Sem disciplina'; if(!grupos[d]) grupos[d]=[]; grupos[d].push(q) })
+  const total = qs.length
+  const acertos = qs.filter(q=>q.resultado==='acertei').length
+  const erros   = qs.filter(q=>q.resultado==='errei').length
+  const chutes  = qs.filter(q=>q.resultado==='chutei').length
+  const duvidas = qs.filter(q=>q.resultado==='duvida').length
+  const pct = Math.round(acertos/total*100)
+  const dataAtual = new Date().toLocaleDateString('pt-BR')
+
+  const TH = (t,e='') => '<th style="background:#4f46e5;color:white;padding:7pt 9pt;font-size:10pt;font-weight:700;border:1pt solid #3730a3;white-space:nowrap'+e+'">'+t+'</th>'
+  const TD = (t,e='') => '<td style="padding:6pt 9pt;font-size:10pt;border:1pt solid #e5e7eb;vertical-align:top'+e+'">'+t+'</td>'
+
+  let resumo = '<table style="border-collapse:collapse;font-family:Calibri,Arial;margin-bottom:18pt">'
+  resumo += '<tr><td colspan="6" style="background:#4f46e5;color:white;padding:13pt 15pt;font-size:15pt;font-weight:800;border:none">Meu Caderno de Erros  -  '+dataAtual+'</td></tr>'
+  resumo += '<tr><td colspan="6" style="background:#eef2ff;padding:7pt 15pt;font-size:10pt;color:#4f46e5;border:none">'+total+' questoes estudadas</td></tr>'
+  resumo += '<tr style="height:8pt"><td colspan="6" style="border:none"></td></tr>'
+  resumo += '<tr>'+TH('Total')+TH('Acertei')+TH('Errei')+TH('Chutei')+TH('Duvida')+TH('% Acerto')+'</tr>'
+  resumo += '<tr>'+TD(total,';text-align:center;font-size:15pt;font-weight:800;color:#4f46e5')+TD(acertos,';text-align:center;font-size:15pt;font-weight:800;color:#166534;background:#f0fdf4')+TD(erros,';text-align:center;font-size:15pt;font-weight:800;color:#991b1b;background:#fef2f2')+TD(chutes,';text-align:center;font-size:15pt;font-weight:800;color:#92400e;background:#fffbeb')+TD(duvidas,';text-align:center;font-size:15pt;font-weight:800;color:#1e40af;background:#eff6ff')+TD(pct+'%',';text-align:center;font-size:15pt;font-weight:800;color:'+(pct>=70?'#166534':pct>=50?'#92400e':'#991b1b')+';background:'+(pct>=70?'#f0fdf4':pct>=50?'#fffbeb':'#fef2f2'))+'</tr>'
+  resumo += '<tr style="height:12pt"><td colspan="6" style="border:none"></td></tr>'
+  resumo += '<tr>'+TH('Disciplina')+TH('Total')+TH('Acertei')+TH('Errei')+TH('% Acerto')+TH('Situacao')+'</tr>'
+  Object.entries(grupos).forEach(([disc,qs2],idx) => {
+    const ac=qs2.filter(q=>q.resultado==='acertei').length, er=qs2.filter(q=>q.resultado==='errei').length
+    const p=Math.round(ac/qs2.length*100)
+    const cor=p>=70?'#166534':p>=50?'#92400e':'#991b1b', bg=p>=70?'#f0fdf4':p>=50?'#fffbeb':'#fef2f2'
+    const sit=p>=70?'Bom':p>=50?'Regular':'Atencao'
+    resumo += '<tr style="background:'+(idx%2===0?'#fff':'#f9fafb')+'">'+TD('<strong>'+disc+'</strong>')+TD(qs2.length,';text-align:center;font-weight:700')+TD(ac,';text-align:center;font-weight:700;color:#166534')+TD(er,';text-align:center;font-weight:700;color:#991b1b')+TD('<strong style="color:'+cor+'">'+p+'%</strong>',';text-align:center;background:'+bg)+TD(sit,';text-align:center')+'</tr>'
+  })
+  resumo += '</table>'
+
+  let tabela = '<table style="border-collapse:collapse;font-family:Calibri,Arial;width:100%">'
+  tabela += '<tr>'+TH('#',';width:28pt')+TH('Disciplina',';min-width:85pt')+TH('Assunto',';min-width:75pt')+TH('Tipo',';width:45pt')+TH('Banca',';width:65pt')+TH('Ano',';width:33pt')+TH('Enunciado',';min-width:200pt')+TH('Resp.Correta',';width:58pt')+TH('Minha',';width:50pt')+TH('Resultado',';width:65pt')+TH('Dificuldade',';width:62pt')+TH('Revisoes',';width:48pt')+TH('Anotacoes',';min-width:110pt')+TH('Data',';width:55pt')+'</tr>'
+  qs.forEach((q,i) => {
+    const bgRes={acertei:'#f0fdf4',errei:'#fef2f2',chutei:'#fffbeb',duvida:'#eff6ff'}[q.resultado]||'#f9fafb'
+    const corRes={acertei:'#166534',errei:'#991b1b',chutei:'#92400e',duvida:'#1e40af'}[q.resultado]||'#374151'
+    const labRes={acertei:'Acertei',errei:'Errei',chutei:'Chutei',duvida:'Duvida'}[q.resultado]||''
+    const labDif={facil:'Facil',media:'Media',dificil:'Dificil'}[q.dificuldade]||''
+    const anotTxt=(q.anotacoes||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,140)
+    tabela += '<tr style="background:'+(i%2===0?'#fff':'#f9fafb')+'">'+TD(i+1,';text-align:center;color:#6b7280;font-weight:700')+TD('<strong style="color:#4f46e5">'+( q.disciplina||'')+'</strong>')+TD(q.assunto||'')+TD(q.tipo==='certo_errado'?'C/E':'ME',';text-align:center;color:#7c3aed;font-weight:700')+TD(q.banca||'')+TD(q.ano||'',';text-align:center')+TD('<span style="font-size:9pt">'+q.enunciado.slice(0,140)+(q.enunciado.length>140?'...':'')+'</span>')+TD('<strong style="color:#166534">'+(q.respostaCorreta||'--')+'</strong>',';text-align:center')+TD(q.minhaResposta||'--',';text-align:center')+TD('<span style="background:'+bgRes+';color:'+corRes+';padding:2pt 5pt;border-radius:3pt;font-weight:700;white-space:nowrap">'+labRes+'</span>',';text-align:center')+TD(labDif,';text-align:center')+TD(q.totalRevisoes||0,';text-align:center;color:#7c3aed;font-weight:700')+TD('<span style="font-size:9pt">'+(anotTxt||'--')+'</span>')+TD(fmtDate(q.createdAt)||'',';text-align:center;color:#6b7280;white-space:nowrap')+'</tr>'
+  })
+  tabela += '</table>'
+
+  const html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Caderno de Erros</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body>'+resumo+'<br>'+tabela+'</body></html>'
+  const blob = new Blob(['\ufeff'+html], {type:'application/vnd.ms-excel;charset=utf-8'})
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href=url; a.download='caderno-erros-'+today()+'.xls'; a.click()
+  URL.revokeObjectURL(url)
+  toast('Planilha Excel exportada!')
+}
+
+function importarJSON(event) {
+  const file = event.target.files[0]
+  if(!file) return
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    try {
+      const dados = JSON.parse(e.target.result)
+      if(!dados.questoes) { toast('Arquivo inválido — sem questões','error'); return }
+      if(!confirm(`Importar ${dados.questoes.length} questão(ões)? Os dados atuais serão substituídos.`)) return
+      localStorage.setItem('cadernoErros', JSON.stringify({questoes: dados.questoes, revisoes: dados.revisoes||[]}))
+      toast(`${dados.questoes.length} questões importadas!`)
+      renderBackupInfo()
+      renderDashboard()
+    } catch {
+      toast('Erro ao ler arquivo JSON','error')
+    }
+  }
+  reader.readAsText(file)
+  event.target.value = ''
+}
+
+function renderBackupInfo() {
+  const dados = DB.get()
+  const total = dados.questoes.length
+  const revisoes = dados.revisoes.length
+  const tamanho = new Blob([JSON.stringify(dados)]).size
+  const kb = (tamanho/1024).toFixed(1)
+  const discs = new Set(dados.questoes.map(q=>q.disciplina).filter(Boolean)).size
+  document.getElementById('backup-info').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+      <div style="text-align:center;padding:12px;background:var(--indigo-light);border-radius:10px">
+        <div style="font-size:22px;font-weight:700;color:var(--indigo)">${total}</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">questões</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:var(--green-light);border-radius:10px">
+        <div style="font-size:22px;font-weight:700;color:var(--green-text)">${revisoes}</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">revisões</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:#ede9fe;border-radius:10px">
+        <div style="font-size:22px;font-weight:700;color:#7c3aed">${discs}</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">disciplinas</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">
+        <div style="font-size:22px;font-weight:700;color:var(--text)">${kb}kb</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">armazenado</div>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text2);padding:10px 12px;background:var(--indigo-light);border-radius:8px;line-height:1.6">
+      💡 <strong>Dica:</strong> Faça backup pelo menos uma vez por semana. Salve no Google Drive, Dropbox ou envie por email para você mesmo.
+    </p>
+  `
+}
+
+
+// ─── ATALHOS ─────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return
+  if(e.key==='n') showPage('nova',document.querySelector('[onclick*=nova]'))
+  if(e.key==='r') showPage('revisar',document.querySelector('[onclick*=revisar]'))
+  if(e.key==='g') showPage('dashboard',document.querySelector('[onclick*=dashboard]'))
+  if(e.key==='c') showPage('caderno',document.querySelector('[onclick*=caderno]'))
+  if(e.key==='Escape') { closeModal(); closeConfirm(); closeSidebar(); }
+})
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+
+// ─── INICIALIZAÇÃO FIREBASE ────────────────────────────────────────────────────
+async function inicializar() {
+  mostrarLoading(true)
+  const ok = await initFirebase()
+  if (ok) {
+    try {
+      await DB.load()
+      // Mostrar toast só na primeira conexão da sessão
+      if (!sessionStorage.getItem('fb_connected')) {
+        sessionStorage.setItem('fb_connected', '1')
+        setTimeout(() => toast('Conectado ao Firebase ✓', 'success'), 300)
+      }
+    } catch(e) {
+      console.error(e)
+      toast('Erro ao carregar dados', 'error')
+      _loadLocal()
+    }
+  } else {
+    _loadLocal()
+    setTimeout(mostrarBannerConfig, 500)
+  }
+  mostrarLoading(false)
+  renderDashboard()
+}
+
+function _loadLocal() {
+  const d = JSON.parse(localStorage.getItem('cadernoErros')||'{"questoes":[],"revisoes":[]}')
+  _cache.questoes = d.questoes||[]
+  _cache.revisoes = d.revisoes||[]
+}
+
+function mostrarLoading(show) {
+  let el = document.getElementById('loading-overlay')
+  if (!el && show) {
+    el = document.createElement('div')
+    el.id = 'loading-overlay'
+    el.style.cssText = 'position:fixed;inset:0;background:rgba(255,255,255,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:16px'
+    el.innerHTML = '<div style="width:44px;height:44px;border:3px solid #eef2ff;border-top-color:#6366f1;border-radius:50%;animation:spin .7s linear infinite"></div><p style="font-size:14px;color:#475467;font-weight:500">Conectando ao Firebase...</p>'
+    document.body.appendChild(el)
+  }
+  if (el) el.style.display = show ? 'flex' : 'none'
+}
+
+function mostrarBannerConfig() {
+  const b = document.getElementById('banner-fb')
+  if (b) b.style.display = 'flex'
+}
+
+function abrirConfigFirebase() {
+  const cfg = getFirebaseConfig()
+  if (cfg) {
+    document.getElementById('fb-project-id').value = cfg.projectId||''
+    document.getElementById('fb-api-key').value = cfg.apiKey||''
+    document.getElementById('fb-app-id').value = cfg.appId||''
+  }
+  document.getElementById('modal-fb').classList.add('show')
+}
+
+async function salvarConfigFirebase() {
+  const projectId = document.getElementById('fb-project-id').value.trim()
+  const apiKey    = document.getElementById('fb-api-key').value.trim()
+  const appId     = document.getElementById('fb-app-id').value.trim()
+  if (!projectId||!apiKey||!appId) { toast('Preencha todos os campos','error'); return }
+  const cfg = {
+    apiKey, appId, projectId,
+    authDomain: `${projectId}.firebaseapp.com`,
+    storageBucket: `${projectId}.appspot.com`,
+  }
+  localStorage.setItem('fb_config', JSON.stringify(cfg))
+  document.getElementById('modal-fb').classList.remove('show')
+  toast('Conectando...', 'success')
+  location.reload()
+}
+
+inicializar()
+
+</script>
+<!-- BANNER FIREBASE -->
+<div id="banner-fb" style="display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2937;color:white;padding:12px 20px;border-radius:12px;font-size:13px;z-index:998;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap">
+  <span>⚠️ Firebase não configurado — dados salvos localmente</span>
+  <button onclick="abrirConfigFirebase()" style="background:#6366f1;color:white;border:none;padding:5px 12px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600">Configurar</button>
+  <button onclick="this.parentElement.style.display=\'none\'" style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:20px;line-height:1">×</button>
+</div>
+
+<!-- MODAL FIREBASE -->
+<div class="modal-overlay" id="modal-fb">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header">
+      <span class="modal-title">🔥 Configurar Firebase</span>
+      <button class="modal-close" onclick="document.getElementById(\'modal-fb\').classList.remove(\'show\')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:14px;margin-bottom:18px;font-size:13px;color:#9a3412;line-height:1.8">
+        <strong>Credenciais do Firebase:</strong><br>
+        1. <a href="https://console.firebase.google.com" target="_blank" style="color:#9a3412;font-weight:700">console.firebase.google.com</a><br>
+        2. Seu projeto → ⚙️ Configurações → <strong>Seus apps</strong>
+      </div>
+      <div class="form-group"><label class="form-label">Project ID</label><input class="form-input" id="fb-project-id" placeholder="caderno-erros-87a2d"></div>
+      <div class="form-group"><label class="form-label">API Key</label><input class="form-input" id="fb-api-key" type="password" placeholder="AIzaSy..."></div>
+      <div class="form-group"><label class="form-label">App ID</label><input class="form-input" id="fb-app-id" type="password" placeholder="1:123:web:abc..."></div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" style="flex:1;background:#f97316" onclick="salvarConfigFirebase()">🔥 Salvar e conectar</button>
+        <button class="btn btn-outline" onclick="document.getElementById(\'modal-fb\').classList.remove(\'show\')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
